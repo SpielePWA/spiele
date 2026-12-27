@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Biblisches When-Where – Zeit- &amp; Ortsreise durch die Bibel</title>
+  <meta name="description" content="Interaktive Zeit- und Ortsreise durch die Bibel mit 3D-Panorama, QR-Handy-Mehrspielermodus, nicht-linearem Zeitstrahl und Leaflet-Karte." />
+  <meta name="theme-color" content="#060912" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="When-Where" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Pannellum 2.5.6 für 3D-Panorama -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+
+  <!-- PeerJS & QRCode.js für Online-QR-Mehrspielermodus (GitHub Pages) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       APPLE LIQUID GLASS (visionOS) DESIGN SYSTEM
+       ========================================================================== */
+    :root {
+      --glass-border: rgba(255, 255, 255, 0.26);
+      --glass-border-strong: rgba(255, 255, 255, 0.36);
+      --glass-highlight: rgba(255, 255, 255, 0.52);
+      --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.42), 0 6px 20px rgba(0, 0, 0, 0.22);
+      --ease-liquid: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background-color: #060912;
+      color: #f8fafc;
+      letter-spacing: 0.005em;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.client-mode-active {
+      overflow-y: auto;
+      height: auto;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #131c31 0%, #060912 72%);
+    }
+
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+      text-wrap: balance;
+    }
+
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(15, 23, 42, 0.24) 100%);
+      backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+      -webkit-backdrop-filter: blur(28px) saturate(190%) brightness(1.06);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255, 255, 255, 0.08), var(--glass-shadow);
+      transition: background 0.28s var(--ease-liquid), border-color 0.28s var(--ease-liquid), box-shadow 0.32s var(--ease-liquid), transform 0.32s var(--ease-liquid), opacity 0.32s var(--ease-liquid);
+    }
+
+    .liquid-glass-strong {
+      position: relative;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 42%, rgba(10, 16, 30, 0.46) 100%);
+      backdrop-filter: blur(36px) saturate(200%) brightness(1.08);
+      -webkit-backdrop-filter: blur(36px) saturate(200%) brightness(1.08);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.56), inset 0 -1px 0 rgba(255, 255, 255, 0.10), 0 34px 90px rgba(0, 0, 0, 0.52);
+    }
+
+    .liquid-glass-subtle {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .glass-segment-group {
+      background: rgba(8, 12, 22, 0.32);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+      padding: 4px;
+    }
+
+    .glass-segment-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(241, 245, 249, 0.78);
+      cursor: pointer;
+      transition: transform 0.22s var(--ease-spring), background 0.24s var(--ease-liquid), color 0.2s ease, border-color 0.24s ease;
+    }
+
+    .glass-segment-btn:hover:not(.glass-btn-active) {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .glass-segment-btn.glass-btn-active {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.14) 100%) !important;
+      border-color: rgba(255, 255, 255, 0.48) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 6px 18px rgba(0, 0, 0, 0.24) !important;
+      color: #ffffff !important;
+    }
+
+    .glass-btn {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 100%);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 6px 18px rgba(0, 0, 0, 0.22);
+      color: #f8fafc;
+      cursor: pointer;
+      transition: transform 0.22s var(--ease-spring), background 0.22s var(--ease-liquid), border-color 0.22s ease;
+    }
+
+    .glass-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.12) 100%);
+      border-color: rgba(255, 255, 255, 0.48);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn:active:not(:disabled) { transform: scale(0.97); }
+    .glass-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .glass-btn-active {
+      background: linear-gradient(180deg, rgba(253, 230, 138, 0.34) 0%, rgba(245, 196, 81, 0.18) 100%) !important;
+      border-color: rgba(253, 230, 138, 0.68) !important;
+      color: #fffbeb !important;
+    }
+
+    .glass-btn-primary {
+      background: linear-gradient(180deg, rgba(253, 224, 134, 0.94) 0%, rgba(236, 174, 62, 0.90) 100%);
+      border: 1px solid rgba(255, 248, 220, 0.82);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.82), 0 10px 30px rgba(234, 168, 52, 0.36);
+      color: #181207;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.24s var(--ease-spring), box-shadow 0.24s var(--ease-liquid);
+    }
+
+    .glass-btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(254, 236, 168, 0.98) 0%, rgba(245, 186, 74, 0.96) 100%);
+      transform: translateY(-1.5px) scale(1.015);
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.94), 0 14px 36px rgba(245, 196, 81, 0.48);
+    }
+
+    .glass-btn-primary:active:not(:disabled) { transform: scale(0.97); }
+    .glass-btn-primary:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .glass-input {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22);
+      color: #f8fafc;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .glass-input:focus {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(253, 230, 138, 0.75);
+    }
+
+    .qr-card-white {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+    }
+
+    .qr-card-white img, .qr-card-white canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    /* ==========================================================================
+       VOLLBILD-SZENEN-VIEWPORT
+       ========================================================================== */
+    #scene-viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #131c31 0%, #060912 100%);
+      cursor: grab;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    #scene-viewport:active { cursor: grabbing; }
+
+    #panorama {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 0;
+      display: none;
+      background: #060912;
+      touch-action: none;
+    }
+
+    #scene-transform-layer {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      will-change: transform;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #scene-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+      display: block;
+      transition: opacity 0.45s var(--ease-liquid);
+    }
+
+    #scene-image.fit-contain { object-fit: contain; }
+
+    /* HUD & UI ausblenden */
+    .game-hud-element {
+      transition: opacity 0.34s var(--ease-liquid), transform 0.38s var(--ease-liquid);
+    }
+
+    #top-hud.hidden, #timeline-shell.hidden, #mini-map-shell.hidden, #qr-beamer-dock.hidden {
+      display: none !important;
+    }
+
+    body.ui-hidden .game-hud-element {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(14px) scale(0.985);
+    }
+
+    body.ui-hidden #top-hud { transform: translateY(-18px) scale(0.985); }
+
+    #restore-ui-btn {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-14px) scale(0.96);
+      transition: opacity 0.32s var(--ease-liquid), transform 0.36s var(--ease-spring);
+    }
+
+    body.ui-hidden #restore-ui-btn {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    #top-hud {
+      top: calc(0.875rem + var(--sat));
+      left: calc(0.875rem + var(--sal));
+      right: calc(0.875rem + var(--sar));
+    }
+
+    #restore-ui-btn {
+      top: calc(1rem + var(--sat));
+      right: calc(1rem + var(--sar));
+    }
+
+    /* ==========================================================================
+       MINI-KARTE & ZEITSTRAHL (SOLO / LOKAL)
+       ========================================================================== */
+    #mini-map-shell {
+      --map-exp-w: min(520px, 42vw);
+      --map-exp-h: min(410px, calc(100dvh - 9.5rem));
+      position: fixed;
+      right: calc(1rem + var(--sar));
+      bottom: calc(1rem + var(--sab));
+      width: 320px;
+      height: 224px;
+      z-index: 38;
+      border-radius: 26px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.46) 100%);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: inset 0 1px 0 var(--glass-highlight), 0 24px 60px rgba(0, 0, 0, 0.46);
+      transition: width 0.36s var(--ease-liquid), height 0.36s var(--ease-liquid), opacity 0.32s var(--ease-liquid), transform 0.36s var(--ease-liquid);
+    }
+
+    #mini-map-shell.expanded {
+      width: var(--map-exp-w);
+      height: var(--map-exp-h);
+    }
+
+    #mini-map-shell.attention-pulse {
+      border-color: rgba(245, 196, 81, 0.95);
+      box-shadow: 0 0 0 4px rgba(245, 196, 81, 0.32), 0 24px 60px rgba(0, 0, 0, 0.56);
+    }
+
+    .mini-map-header {
+      height: 44px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(15, 23, 42, 0.42) 100%);
+      backdrop-filter: blur(22px) saturate(185%);
+    }
+
+    .mini-map-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #0c1726;
+      touch-action: none;
+    }
+
+    #mini-map {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--map-exp-w);
+      height: calc(var(--map-exp-h) - 44px);
+      transform: translate3d(-50%, -50%, 0);
+    }
+
+    #timeline-shell {
+      position: fixed;
+      left: calc(1rem + var(--sal));
+      bottom: calc(1rem + var(--sab));
+      right: calc(348px + var(--sar));
+      z-index: 30;
+      border-radius: 26px;
+      transition: right 0.36s var(--ease-liquid), opacity 0.34s var(--ease-liquid), transform 0.36s var(--ease-liquid);
+    }
+
+    .mobile-only-map-btn { display: none; }
+    #mobile-map-backdrop { display: none; }
+
+    @media (max-width: 900px) {
+      .mobile-only-map-btn { display: inline-flex; }
+      #map-pin-btn { display: none; }
+      #mobile-map-backdrop.active { display: block; }
+      #timeline-shell {
+        left: calc(0.65rem + var(--sal)) !important;
+        right: calc(0.65rem + var(--sar)) !important;
+        bottom: calc(0.65rem + var(--sab)) !important;
+        width: auto !important;
+      }
+      #mini-map-shell {
+        --map-exp-w: calc(100vw - 1.3rem - var(--sal) - var(--sar));
+        --map-exp-h: min(46dvh, 380px);
+        left: calc(0.65rem + var(--sal));
+        right: calc(0.65rem + var(--sar));
+        bottom: calc(11.6rem + var(--sab));
+        width: var(--map-exp-w);
+        height: var(--map-exp-h);
+        opacity: 0;
+        pointer-events: none;
+        transform: translate3d(0, 22px, 0) scale(0.96);
+        z-index: 44;
+      }
+      #mini-map-shell.expanded {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    /* Timeline Slider */
+    .timeline-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .slider-fill-bar {
+      background: linear-gradient(90deg, rgba(245, 196, 81, 0.72) 0%, rgba(253, 230, 138, 0.94) 100%);
+      box-shadow: 0 0 14px rgba(245, 196, 81, 0.45);
+    }
+
+    .timeline-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 32px;
+      border-radius: 999px;
+      background: transparent;
+      outline: none;
+      cursor: pointer;
+      position: relative;
+      z-index: 4;
+      margin: 0;
+    }
+
+    .timeline-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 36px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 251, 235, 0.54) 55%, rgba(255, 255, 255, 0.74) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      cursor: grab;
+    }
+
+    .timeline-range::-moz-range-thumb {
+      width: 36px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 251, 235, 0.54) 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      cursor: grab;
+    }
+
+    /* Leaflet Styling */
+    .leaflet-container {
+      background: #0c1726 !important;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+    }
+
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(18, 26, 44, 0.84) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 14px !important;
+    }
+
+    @keyframes pinDrop {
+      0% { transform: translateY(-14px) scale(0.72); opacity: 0; }
+      72% { transform: translateY(2px) scale(1.06); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .custom-pin-anim { animation: pinDrop 0.32s var(--ease-spring); }
+
+    /* Scrollbars & Animations */
+    .glass-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .glass-scroll::-webkit-scrollbar-track { background: transparent; }
+    .glass-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 999px; }
+
+    #toast-container {
+      position: fixed;
+      top: 5.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100010;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .toast-item { pointer-events: auto; animation: toastIn 0.34s var(--ease-spring); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-12px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .overlay-fade { animation: fadeScaleIn 0.38s var(--ease-liquid); }
+    @keyframes fadeScaleIn {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    #hud-timer-pill.hidden { display: none !important; }
+    #hud-timer-pill.timer-critical {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.65) 0%, rgba(153, 27, 27, 0.72) 100%) !important;
+      border-color: rgba(254, 154, 154, 0.92) !important;
+      color: #fff1f2 !important;
+      animation: timerPulse 0.85s ease-in-out infinite;
+    }
+
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* Szenen-Studio */
+    #imgconv-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 14px;
+      overflow-y: auto;
+      background: rgba(8, 12, 24, 0.9);
+      backdrop-filter: blur(18px);
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       1. VOLLBILD-SZENEN-VIEWPORT (HOST / BEAMER)
+       ======================================================================== -->
+  <div id="scene-viewport" aria-label="Szenenbild-Ansicht">
+    <div id="panorama" aria-label="3D-Panorama-Schwenkansicht"></div>
+    <div id="scene-transform-layer">
+      <img id="scene-image" src="" alt="Biblische Szene" draggable="false" />
+    </div>
+    <div class="pointer-events-none fixed inset-0 z-[2] bg-gradient-to-b from-slate-950/45 via-transparent to-slate-950/55"></div>
+  </div>
+
+  <!-- Toast-Container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Touch-Backdrop für mobile Mini-Karte -->
+  <div id="mobile-map-backdrop" onclick="setMapExpanded(false)" class="fixed inset-0 z-[41] bg-slate-950/35 backdrop-blur-[2px]" aria-hidden="true"></div>
+
+  <!-- Button zum Wiederherstellen der UI -->
+  <button id="restore-ui-btn" onclick="toggleHideUI(false)" class="fixed z-50 liquid-glass rounded-full px-4 py-2.5 text-sm font-medium flex items-center gap-2 cursor-pointer">
+    <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+    <span>UI einblenden</span>
+  </button>
+
+  <!-- Hinweis, falls szenen.js fehlt (inkl. Demo-Szenen-Option zum Testen) -->
+  <div id="missing-scenes-overlay" class="hidden fixed inset-0 z-[65] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md">
+    <div class="liquid-glass-strong overlay-fade w-full max-w-lg rounded-3xl p-6 sm:p-8 text-center">
+      <div class="text-4xl mb-3">🗺️</div>
+      <h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-100 mb-2">
+        Datei szenen.js nicht gefunden
+      </h2>
+      <p class="text-sm text-slate-200/85 leading-relaxed mb-6">
+        Lege deine <code class="px-1.5 py-0.5 rounded bg-white/10 text-amber-200">szenen.js</code> und den Ordner <code class="px-1.5 py-0.5 rounded bg-white/10 text-amber-200">bilder/</code> in denselben Ordner wie diese <code class="px-1.5 py-0.5 rounded bg-white/10">index.html</code> – oder teste das Spiel direkt mit 3 eingebauten Demo-Szenen.
+      </p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button type="button" onclick="loadBuiltInDemoScenes()" class="glass-btn-primary w-full sm:w-auto rounded-full px-6 py-3 text-sm">
+          ✨ Mit 3 Demo-Szenen testen
+        </button>
+        <button type="button" onclick="document.getElementById('missing-scenes-overlay').classList.add('hidden'); openSceneStudio();" class="glass-btn w-full sm:w-auto rounded-full px-5 py-3 text-sm font-semibold">
+          🖼 Szenen-Studio öffnen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       2. STARTBILDSCHIRM (HOST / BEAMER)
+       ======================================================================== -->
+  <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto glass-scroll">
+    <div id="start-card-shell" class="liquid-glass-strong overlay-fade w-full max-w-5xl rounded-[32px] p-5 sm:p-7 my-auto">
+      <!-- Obere Leiste: Home-Button zur Spiele-Übersicht + Studio -->
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <a href="../" class="glass-btn rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 no-underline" title="Zurück zur Spiele-Übersicht">
+          <svg class="w-4 h-4 text-amber-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Spiele-Übersicht</span>
+        </a>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openQrLobbyModal(true)" class="glass-btn rounded-full px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5" id="start-qr-lobby-btn">
+            <span>📱 QR groß</span>
+            <span id="start-qr-badge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-500/80 text-[10px] font-extrabold text-white">0</span>
+          </button>
+          <button type="button" onclick="openSceneStudio()" title="Szenen-Studio (Strg+Shift+K)" class="glass-btn rounded-full px-3 py-2 text-xs font-medium flex items-center gap-1.5">
+            <span>🖼 Studio</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Kopfbereich -->
+      <div class="text-center mb-5">
+        <div class="text-[11px] font-medium tracking-[0.2em] text-amber-200/90 mb-1.5 tabular-nums">
+          4000 v. Chr. <span aria-hidden="true" class="mx-2 text-white/35">·</span> 100 n. Chr.
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-white">
+          Biblisches When-Where
+        </h1>
+        <p class="mt-1.5 text-xs sm:text-sm text-slate-200/80 max-w-xl mx-auto">
+          Teams, Namen &amp; Regeln einstellen, QR-Code scannen – und gemeinsam auf Zeitreise gehen.
+        </p>
+      </div>
+
+      <!-- Hauptbereich: Links Einstellungen & Teams, Rechts Live-QR-Code -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LINKE SPALTE: Modus, Regeln & Teams -->
+        <div id="start-settings-col" class="lg:col-span-7 space-y-4">
+          <!-- Spielmodus -->
+          <div>
+            <div class="text-xs font-semibold text-slate-200/75 mb-1.5 px-1">Spielmodus</div>
+            <div class="glass-segment-group rounded-2xl grid grid-cols-3 gap-1">
+              <button id="mode-qr-btn" onclick="setGameMode('qr')" class="glass-segment-btn glass-btn-active rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold flex flex-col items-center leading-tight">
+                <span>📱 QR-Handys</span>
+                <span class="text-[10px] font-normal text-slate-200/75 mt-0.5 hidden sm:inline">Beamer + Handys</span>
+              </button>
+              <button id="mode-solo-btn" onclick="setGameMode('solo')" class="glass-segment-btn rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold flex flex-col items-center leading-tight">
+                <span>👤 Solo</span>
+                <span class="text-[10px] font-normal text-slate-200/75 mt-0.5 hidden sm:inline">Einzelspieler</span>
+              </button>
+              <button id="mode-team-btn" onclick="setGameMode('team')" class="glass-segment-btn rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold flex flex-col items-center leading-tight">
+                <span>👥 Lokal</span>
+                <span class="text-[10px] font-normal text-slate-200/75 mt-0.5 hidden sm:inline">1 Gerät</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Schwierigkeitsgrad & Bilder pro Spiel -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="text-xs font-semibold text-slate-200/75 mb-1.5 px-1">Schwierigkeitsgrad</div>
+              <div class="glass-segment-group rounded-2xl grid grid-cols-2 gap-1">
+                <button id="diff-guided-btn" onclick="setDifficulty('guided')" class="glass-segment-btn glass-btn-active rounded-xl px-2 py-2 text-xs font-semibold flex flex-col items-center leading-tight">
+                  <span>Orientierung</span>
+                  <span class="text-[10px] font-normal text-slate-200/70">Epochen-Marker</span>
+                </button>
+                <button id="diff-expert-btn" onclick="setDifficulty('expert')" class="glass-segment-btn rounded-xl px-2 py-2 text-xs font-semibold flex flex-col items-center leading-tight">
+                  <span>Experte</span>
+                  <span class="text-[10px] font-normal text-slate-200/70">Ohne Hinweise</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-semibold text-slate-200/75 mb-1.5 px-1">Bilder pro Spiel</div>
+              <div class="glass-segment-group rounded-2xl grid grid-cols-4 gap-1">
+                <button type="button" onclick="setRoundsPerSession(3)" data-rounds-preset="3" class="rounds-preset-btn glass-segment-btn rounded-xl py-2.5 text-xs font-semibold tabular-nums">3</button>
+                <button type="button" onclick="setRoundsPerSession(5)" data-rounds-preset="5" class="rounds-preset-btn glass-segment-btn glass-btn-active rounded-xl py-2.5 text-xs font-semibold tabular-nums">5</button>
+                <button type="button" onclick="setRoundsPerSession(8)" data-rounds-preset="8" class="rounds-preset-btn glass-segment-btn rounded-xl py-2.5 text-xs font-semibold tabular-nums">8</button>
+                <button type="button" onclick="setRoundsPerSession(10)" data-rounds-preset="10" class="rounds-preset-btn glass-segment-btn rounded-xl py-2.5 text-xs font-semibold tabular-nums">10</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Regeln: Countdown nach 1. Tipp & Max. Rundenzeit -->
+          <div id="qr-rules-panel" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-white/5 border border-white/15">
+            <div id="after-first-box">
+              <div class="flex items-center justify-between gap-2 mb-1.5 px-0.5">
+                <span class="text-xs font-semibold text-amber-200">⚡ Zeit nach 1. Tipp</span>
+                <span id="after-first-value" class="text-xs font-bold text-white tabular-nums">30 s</span>
+              </div>
+              <div class="glass-segment-group rounded-xl grid grid-cols-5 gap-0.5">
+                <button type="button" onclick="setAfterFirstCountdown(0)" data-af-preset="0" class="af-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold">Aus</button>
+                <button type="button" onclick="setAfterFirstCountdown(15)" data-af-preset="15" class="af-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">15s</button>
+                <button type="button" onclick="setAfterFirstCountdown(30)" data-af-preset="30" class="af-preset-btn glass-segment-btn glass-btn-active rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">30s</button>
+                <button type="button" onclick="setAfterFirstCountdown(45)" data-af-preset="45" class="af-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">45s</button>
+                <button type="button" onclick="setAfterFirstCountdown(60)" data-af-preset="60" class="af-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">60s</button>
+              </div>
+              <p class="text-[10px] text-slate-300/75 mt-1">Restzeit für alle anderen, sobald das 1. Team einloggt.</p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5 px-0.5">
+                <span class="text-xs font-semibold text-slate-200/85">⏱ Max. Rundenzeit</span>
+                <span id="start-timer-value" class="text-xs font-bold text-amber-200 tabular-nums">Aus</span>
+              </div>
+              <div class="glass-segment-group rounded-xl grid grid-cols-5 gap-0.5">
+                <button type="button" onclick="setTimerLimit(0)" data-timer-preset="0" class="timer-preset-btn glass-segment-btn glass-btn-active rounded-lg py-1.5 text-[11px] font-semibold">Aus</button>
+                <button type="button" onclick="setTimerLimit(45)" data-timer-preset="45" class="timer-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">45s</button>
+                <button type="button" onclick="setTimerLimit(60)" data-timer-preset="60" class="timer-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">60s</button>
+                <button type="button" onclick="setTimerLimit(90)" data-timer-preset="90" class="timer-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">90s</button>
+                <button type="button" onclick="setTimerLimit(120)" data-timer-preset="120" class="timer-preset-btn glass-segment-btn rounded-lg py-1.5 text-[11px] font-semibold tabular-nums">2m</button>
+              </div>
+              <label id="first-bonus-label" class="flex items-center gap-2 text-[11px] text-slate-200/85 cursor-pointer mt-2 px-0.5">
+                <input id="first-bonus-checkbox" type="checkbox" onchange="state.firstBonusEnabled = this.checked" class="accent-amber-400 w-3.5 h-3.5 rounded" />
+                <span>⚡ +200 Pkt. Bonus für 1. Tipp</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Team-Konfiguration (2 bis 6 Teams) -->
+          <div id="team-config-panel" class="pt-3 border-t border-white/15">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div>
+                <div class="text-xs font-semibold text-slate-100">Anzahl &amp; Namen der Teams</div>
+                <p id="team-config-hint" class="text-[11px] text-slate-300/75">Änderungen erscheinen sofort live auf den Handys.</p>
+              </div>
+              <div class="glass-segment-group rounded-xl flex items-center gap-0.5">
+                <button onclick="setTeamCount(2)" data-team-count="2" class="team-count-btn glass-segment-btn glass-btn-active rounded-lg w-7 h-7 text-xs font-bold">2</button>
+                <button onclick="setTeamCount(3)" data-team-count="3" class="team-count-btn glass-segment-btn rounded-lg w-7 h-7 text-xs font-bold">3</button>
+                <button onclick="setTeamCount(4)" data-team-count="4" class="team-count-btn glass-segment-btn rounded-lg w-7 h-7 text-xs font-bold">4</button>
+                <button onclick="setTeamCount(5)" data-team-count="5" class="team-count-btn glass-segment-btn rounded-lg w-7 h-7 text-xs font-bold">5</button>
+                <button onclick="setTeamCount(6)" data-team-count="6" class="team-count-btn glass-segment-btn rounded-lg w-7 h-7 text-xs font-bold">6</button>
+              </div>
+            </div>
+            <div id="team-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- RECHTE SPALTE: Direkter QR-Code & Verbundene Teams auf der Startseite -->
+        <div id="start-qr-col" class="lg:col-span-5 rounded-3xl p-4 bg-slate-950/45 border border-white/20 flex flex-col items-center text-center gap-3">
+          <div class="w-full flex items-center justify-between text-xs">
+            <span class="font-bold text-amber-200 uppercase tracking-wider">📱 Mit Handy beitreten</span>
+            <span id="start-qr-conn-pill" class="text-[11px] font-semibold text-slate-300">⏳ Verbinde...</span>
+          </div>
+
+          <div class="qr-card-white !p-3">
+            <div id="start-qr-code-container" class="w-[168px] h-[168px] flex items-center justify-center text-xs text-slate-500">
+              QR-Code lädt...
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Code</span>
+              <span id="start-qr-room-code" class="text-lg font-black tracking-[0.2em] text-slate-900 bg-slate-200 px-3 py-0.5 rounded-lg">----</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center gap-2 w-full">
+            <button type="button" onclick="copyJoinLink()" class="glass-btn rounded-full px-3.5 py-1.5 text-xs font-semibold flex-1">🔗 Link kopieren</button>
+            <button type="button" onclick="openQrLobbyModal(true)" class="glass-btn rounded-full px-3.5 py-1.5 text-xs font-semibold">🔍 Groß</button>
+          </div>
+
+          <div class="w-full text-left pt-2 border-t border-white/15">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-300 mb-1.5">
+              <span>Verbundene Teams</span>
+              <span id="start-qr-player-count" class="text-emerald-300 font-bold">0 Handys</span>
+            </div>
+            <div id="start-qr-teams-mini" class="grid grid-cols-2 gap-1.5 max-h-[128px] overflow-y-auto glass-scroll"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fußbereich -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-5 border-t border-white/15">
+        <div class="text-xs text-slate-200/80 tabular-nums text-center sm:text-left">
+          <span id="start-rounds-summary"><strong class="text-amber-200">5</strong> zufällige Bilder (aus <strong id="start-rounds-count" class="text-amber-200">0</strong> Szenen)</span>
+          <span id="start-mp-live-info" class="block text-[11px] text-emerald-300 font-semibold mt-0.5 hidden"></span>
+        </div>
+
+        <button onclick="startGame()" class="glass-btn-primary w-full sm:w-auto rounded-full px-8 py-3.5 text-sm sm:text-base flex items-center justify-center gap-2 whitespace-nowrap">
+          <span>🚀 Zeitreise starten</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       2b. GROSSES QR-LOBBY-MODAL
+       ======================================================================== -->
+  <div id="qr-lobby-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-lg">
+    <div class="liquid-glass-strong overlay-fade w-full max-w-3xl rounded-[30px] p-5 sm:p-7 max-h-[92vh] overflow-y-auto glass-scroll">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/15">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-amber-100">📱 Mit Handy beitreten</h2>
+          <p id="qr-conn-status" class="text-xs text-slate-300 mt-0.5">Verbinde mit Raum...</p>
+        </div>
+        <button type="button" onclick="closeQrLobbyModal()" class="glass-btn rounded-full w-9 h-9 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pt-5 items-start">
+        <div class="md:col-span-5 flex flex-col items-center gap-3">
+          <div class="qr-card-white">
+            <div id="qr-code-container" class="w-[200px] h-[200px] flex items-center justify-center text-xs text-slate-500">Lädt...</div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-1">Raumcode</div>
+            <div id="qr-room-code-big" class="text-2xl font-black tracking-[0.2em] text-slate-900 bg-slate-200 px-4 py-1 rounded-xl">----</div>
+          </div>
+          <button type="button" onclick="copyJoinLink()" class="glass-btn rounded-full px-5 py-2 text-xs font-semibold w-full">🔗 Beitritts-Link kopieren</button>
+        </div>
+
+        <div class="md:col-span-7 space-y-3">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-200">
+            <span>Verbundene Spieler nach Team</span>
+            <span id="qr-player-total" class="text-emerald-300 font-bold">0 Handys</span>
+          </div>
+          <div id="qr-lobby-teams-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="flex justify-end pt-3">
+            <button type="button" onclick="closeQrLobbyModal()" class="glass-btn-primary rounded-full px-6 py-2.5 text-sm">Fertig</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       3. SPIEL-HUD OBEN (HOST / BEAMER)
+       ======================================================================== -->
+  <header id="top-hud" class="hidden game-hud-element fixed z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="liquid-glass pointer-events-auto rounded-full px-2.5 sm:px-3 py-1.5 flex items-center gap-2.5 sm:gap-4">
+      <button onclick="openStartMenuConfirm()" title="Zum Startmenü" aria-label="Zum Startmenü" class="glass-btn rounded-full w-9 h-9 flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      </button>
+
+      <div class="flex flex-col">
+        <span class="text-[10px] text-slate-300/75 font-medium leading-none">Bild</span>
+        <span id="hud-round" class="text-sm sm:text-base font-bold leading-tight text-amber-200 tabular-nums">1 / 5</span>
+      </div>
+
+      <div class="h-6 w-px bg-white/20"></div>
+
+      <div id="hud-team-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/25 bg-white/10">
+        <span id="hud-team-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+        <span id="hud-team-name" class="text-xs sm:text-sm font-bold truncate max-w-[115px]">Team 1</span>
+      </div>
+
+      <div id="hud-score-block" class="flex flex-col pr-1.5 sm:pr-2">
+        <span id="hud-score-label" class="text-[10px] text-slate-300/75 font-medium leading-none">Punkte</span>
+        <span id="hud-score" class="text-sm sm:text-base font-bold leading-tight tabular-nums">0</span>
+      </div>
+
+      <button id="hud-qr-btn" type="button" onclick="openQrLobbyModal(true)" class="hidden glass-btn rounded-full px-3 py-1.5 text-xs font-bold items-center gap-1.5 text-amber-200">
+        <span>📱 Code:</span>
+        <span id="hud-qr-code-pill" class="tracking-widest">----</span>
+      </button>
+    </div>
+
+    <!-- Mittlerer HUD-Block: Countdown-Timer -->
+    <div id="hud-timer-pill" class="hidden liquid-glass pointer-events-auto rounded-full px-4 py-2 flex items-center gap-2 text-amber-100" aria-live="polite">
+      <span id="hud-timer-prefix" class="text-xs font-bold uppercase tracking-wider text-amber-200 hidden">⚡ Restzeit</span>
+      <span id="hud-timer-display" class="text-sm sm:text-base font-extrabold tabular-nums">00:30</span>
+    </div>
+
+    <!-- Rechter HUD-Block: Bild-Kontrollen -->
+    <div class="liquid-glass pointer-events-auto rounded-full px-2 sm:px-2.5 py-1.5 flex items-center gap-1 sm:gap-1.5">
+      <button id="fit-toggle-btn" onclick="toggleImageFit()" class="glass-btn rounded-full px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1">
+        <span id="fit-toggle-label">Cover</span>
+      </button>
+      <button onclick="zoomScene(-0.35)" class="hidden sm:flex glass-btn rounded-full w-8 h-8 items-center justify-center text-sm font-bold">−</button>
+      <span id="zoom-indicator" class="hidden sm:inline text-xs font-semibold text-slate-100/90 min-w-[42px] text-center tabular-nums">100%</span>
+      <button onclick="zoomScene(0.35)" class="hidden sm:flex glass-btn rounded-full w-8 h-8 items-center justify-center text-sm font-bold">+</button>
+      <button onclick="resetSceneTransform()" class="glass-btn rounded-full px-2.5 h-8 text-xs font-semibold">Reset</button>
+
+      <div class="h-5 w-px bg-white/18 mx-0.5"></div>
+
+      <button id="sound-toggle-btn" onclick="toggleSound()" title="Sound umschalten" class="glass-btn rounded-full w-8 h-8 flex items-center justify-center text-sm">
+        <span id="sound-icon-label">🔊</span>
+      </button>
+
+      <button onclick="toggleHideUI(true)" title="UI ausblenden (Taste H)" class="glass-btn rounded-full px-3 h-8 text-xs font-semibold flex items-center gap-1">
+        <span>👁 Ausblenden</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       3b. QR-MEHRSPIELER LIVE-DOCK AM BEAMER (UNTEN)
+       ======================================================================== -->
+  <section id="qr-beamer-dock" class="hidden game-hud-element fixed left-4 right-4 bottom-4 z-30 flex justify-center pointer-events-none">
+    <div class="liquid-glass pointer-events-auto w-full max-w-5xl rounded-[26px] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2" id="qr-beamer-team-pills"></div>
+      <div class="flex items-center gap-2 ml-auto">
+        <span id="qr-beamer-status-text" class="text-xs text-slate-200/85 hidden md:inline">Teams raten auf ihren Handys...</span>
+        <button type="button" onclick="resolveQrRoundNow()" class="glass-btn-primary rounded-full px-5 py-2 text-xs sm:text-sm whitespace-nowrap">
+          ✨ Jetzt auflösen
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       4. ZEITSTRAHL-SLIDER (SOLO & LOKAL)
+       ======================================================================== -->
+  <section id="timeline-shell" class="hidden game-hud-element liquid-glass p-4 sm:px-5 sm:py-4">
+    <div class="flex flex-wrap items-center justify-between gap-2.5 mb-2.5">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs text-slate-200/70 font-medium hidden sm:inline">Jahr</span>
+          <span id="selected-year-display" class="text-lg sm:text-2xl font-extrabold tracking-tight text-amber-200 tabular-nums">1000 v. Chr.</span>
+        </div>
+        <div class="glass-segment-group rounded-full flex items-center gap-0.5">
+          <button onclick="adjustYear(-10)" class="glass-segment-btn rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">-10</button>
+          <button onclick="adjustYear(-1)" class="glass-segment-btn rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">-1</button>
+          <button onclick="adjustYear(1)" class="glass-segment-btn rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">+1</button>
+          <button onclick="adjustYear(10)" class="glass-segment-btn rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums">+10</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 ml-auto w-full sm:w-auto justify-end">
+        <span id="pin-status-hint" class="text-xs text-slate-200/80 hidden xl:inline-flex items-center gap-1.5">📍 Ort auf Karte markieren</span>
+        <button id="mobile-map-toggle-btn" type="button" onclick="toggleMapExpanded()" class="mobile-only-map-btn glass-btn rounded-full px-4 py-2.5 text-sm font-semibold items-center justify-center gap-2 flex-1 sm:flex-none">
+          <span id="mobile-map-toggle-label">🗺 Karte</span>
+          <span id="mobile-map-pin-dot" class="hidden w-2 h-2 rounded-full bg-emerald-400"></span>
+        </button>
+        <button id="submit-guess-btn" onclick="submitCurrentGuess()" class="glass-btn-primary rounded-full px-5 py-2.5 text-sm flex items-center justify-center gap-2 flex-1 sm:flex-none whitespace-nowrap">
+          <span>✔</span>
+          <span id="submit-btn-label">Tipp einloggen</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="relative pt-1 pb-0.5">
+      <div class="relative h-8 flex items-center">
+        <div class="timeline-track absolute inset-x-0">
+          <div id="slider-fill-bar" class="slider-fill-bar h-full rounded-full" style="width: 45%;"></div>
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 h-3">
+          <div class="absolute top-0 bottom-0 w-px bg-white/30" style="left: 25%"></div>
+          <div class="absolute top-0 bottom-0 w-px bg-white/30" style="left: 55%"></div>
+          <div class="absolute top-0 bottom-0 w-px bg-amber-200/70" style="left: 75%"></div>
+        </div>
+        <input id="year-slider" type="range" min="0" max="1000" step="1" value="450" class="timeline-range" aria-label="Zeitstrahl" />
+      </div>
+
+      <div id="epoch-markers-bar" class="relative h-6 mt-0.5 text-[10px] sm:text-[11px] font-medium text-slate-100/90"></div>
+
+      <div class="flex items-center justify-between text-[11px] text-slate-200/70 mt-0.5 font-medium tabular-nums">
+        <span>4000 v. Chr.</span>
+        <span class="hidden sm:inline opacity-75">2000 v. Chr.</span>
+        <span class="hidden sm:inline opacity-75">500 v. Chr.</span>
+        <span class="text-amber-200/90">1 n. Chr.</span>
+        <span>100 n. Chr.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       5. INTERAKTIVE MINI-KARTE (SOLO & LOKAL)
+       ======================================================================== -->
+  <aside id="mini-map-shell" class="hidden game-hud-element">
+    <div class="mini-map-header flex items-center justify-between gap-2 px-3 py-1.5 border-b border-white/20 shrink-0">
+      <div class="glass-segment-group rounded-full flex items-center gap-0.5 !p-0.5">
+        <button id="mini-layer-sat" onclick="setMapLayer('mini', 'satellite')" class="glass-segment-btn glass-btn-active rounded-full px-2.5 py-0.5 text-[11px] font-semibold">Satellit</button>
+        <button id="mini-layer-rel" onclick="setMapLayer('mini', 'relief')" class="glass-segment-btn rounded-full px-2.5 py-0.5 text-[11px] font-semibold">Relief</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="map-pin-btn" onclick="toggleMapPinned()" title="Karte offen lassen" class="glass-btn rounded-full w-7 h-7 flex items-center justify-center text-xs">📌</button>
+        <button id="map-expand-btn" onclick="toggleMapExpanded()" class="glass-btn rounded-full px-2.5 py-1 text-xs font-semibold">⤢</button>
+      </div>
+    </div>
+
+    <div class="mini-map-viewport">
+      <div id="mini-map"></div>
+      <div class="absolute top-2.5 left-2.5 z-[400] flex flex-col gap-1">
+        <button type="button" onclick="zoomMiniMap(1)" class="glass-btn rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold">+</button>
+        <button type="button" onclick="zoomMiniMap(-1)" class="glass-btn rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold">−</button>
+      </div>
+      <div id="mini-map-coords-hint" class="pointer-events-none absolute bottom-2 left-2 z-[400] px-2.5 py-1 rounded-full bg-slate-950/60 border border-white/20 text-[10px] text-slate-100 tabular-nums">
+        Klicke auf die Karte für deinen Pin
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========================================================================
+       6. TEAM-ÜBERGABE-OVERLAY (LOKAL)
+       ======================================================================== -->
+  <div id="handoff-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-lg">
+    <div class="liquid-glass-strong overlay-fade w-full max-w-md rounded-[30px] p-6 sm:p-8 text-center">
+      <div class="text-xs font-medium tracking-wider text-slate-200/75 mb-2" id="handoff-round-label">Bild 1 von 5</div>
+      <div id="handoff-color-ring" class="w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 border-2 text-3xl">📍</div>
+      <h2 id="handoff-title" class="font-display text-2xl sm:text-3xl font-bold mb-2">Team 1 ist dran</h2>
+      <p class="text-sm text-slate-200/80 mb-6">Vorherige Tipps wurden verborgen. Übergebt das Gerät und gebt euren geheimen Tipp ab.</p>
+      <button id="handoff-continue-btn" onclick="confirmTeamHandoff()" class="glass-btn-primary w-full rounded-full py-3.5 px-6 text-base">Weiter als Team 1</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       7. RUNDEN-AUFLÖSUNG
+       ======================================================================== -->
+  <div id="resolution-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/45 backdrop-blur-md overflow-y-auto glass-scroll">
+    <div class="liquid-glass-strong overlay-fade w-full max-w-5xl rounded-[30px] p-5 sm:p-7 my-auto max-h-[94vh] flex flex-col">
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-white/15 shrink-0">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-200/80 mb-1.5 tabular-nums">
+            <span id="res-round-pill" class="text-amber-200 font-semibold">Bild 1 / 5</span>
+            <span class="text-white/30">·</span>
+            <span id="res-bible-ref">1. Mose 11,1–9</span>
+            <span class="text-white/30">·</span>
+            <span id="res-target-year-badge" class="text-emerald-200 font-semibold">ca. 2200 v. Chr.</span>
+          </div>
+          <h2 id="res-title" class="font-display text-xl sm:text-3xl font-bold text-white">Szene</h2>
+          <p id="res-location-name" class="text-xs sm:text-sm text-slate-200/75 mt-0.5">Ort</p>
+        </div>
+        <button id="res-next-btn" onclick="proceedAfterResolution()" class="glass-btn-primary rounded-full px-6 py-3 text-sm sm:text-base flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <span id="res-next-label">Nächstes Bild</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-4 overflow-y-auto glass-scroll flex-1 min-h-0">
+        <div class="lg:col-span-7 flex flex-col min-h-[260px]">
+          <div class="relative flex-1 rounded-2xl overflow-hidden border border-white/25 shadow-xl min-h-[260px]">
+            <div id="resolution-map" class="w-full h-full min-h-[260px]"></div>
+            <div class="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1 liquid-glass rounded-xl p-1">
+              <button id="res-layer-sat" onclick="setMapLayer('resolution', 'satellite')" class="glass-btn glass-btn-active rounded-lg px-2.5 py-1 text-[11px] font-semibold">Satellit</button>
+              <button id="res-layer-rel" onclick="setMapLayer('resolution', 'relief')" class="glass-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold">Relief</button>
+            </div>
+          </div>
+          <div class="liquid-glass-subtle rounded-2xl p-3.5 mt-3">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-200/90 mb-1">Historischer Hintergrund</div>
+            <p id="res-info-text" class="text-xs sm:text-sm text-slate-200/90 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <div id="res-scores-container" class="flex flex-col gap-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       8. ABSCHLUSSBILDSCHIRM / DASHBOARD
+       ======================================================================== -->
+  <div id="summary-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-md overflow-y-auto glass-scroll">
+    <div class="liquid-glass-strong overlay-fade w-full max-w-6xl rounded-3xl p-4 sm:p-7 my-auto max-h-[95vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/15 shrink-0">
+        <div>
+          <span class="text-xs uppercase tracking-widest text-amber-300 font-semibold">Reise abgeschlossen</span>
+          <h2 class="font-display text-2xl sm:text-4xl font-bold text-amber-100">Gesamtergebnis</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="returnToStartMenu()" class="glass-btn rounded-full px-4 py-2.5 text-sm font-semibold">Startmenü</button>
+          <button onclick="restartSameSettings()" class="glass-btn-primary rounded-full px-6 py-2.5 text-sm sm:text-base">🔄 Neue Runde starten</button>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto glass-scroll pt-4 flex-1 space-y-5 pr-1">
+        <div id="summary-hero"></div>
+
+        <div class="liquid-glass-subtle rounded-2xl p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-amber-100">Interaktive Übersichtskarte aller Stationen</h3>
+              <p class="text-xs text-slate-300/80">Klicke auf goldene Ziel-Marker oder Team-Pins für Details.</p>
+            </div>
+            <div class="flex items-center gap-1 liquid-glass rounded-xl p-1">
+              <button id="sum-layer-sat" onclick="setMapLayer('summary', 'satellite')" class="glass-btn glass-btn-active rounded-lg px-2.5 py-1 text-[11px] font-semibold">Satellit</button>
+              <button id="sum-layer-rel" onclick="setMapLayer('summary', 'relief')" class="glass-btn rounded-lg px-2.5 py-1 text-[11px] font-semibold">Relief</button>
+            </div>
+          </div>
+          <div id="summary-map" class="w-full h-[300px] sm:h-[360px] rounded-2xl overflow-hidden border border-white/20"></div>
+        </div>
+
+        <div class="liquid-glass-subtle rounded-2xl p-3.5">
+          <h3 class="text-sm sm:text-base font-bold text-amber-100 mb-3">Runden-Übersicht</h3>
+          <div class="overflow-x-auto glass-scroll">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead id="summary-table-head" class="text-slate-300 border-b border-white/15"></thead>
+              <tbody id="summary-table-body" class="divide-y divide-white/10"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       9. SMARTPHONE-CLIENT-ANSICHT (?join=CODE)
+       ======================================================================== -->
+  <div id="client-shell" class="hidden relative z-50 w-full max-w-lg mx-auto min-h-[100dvh] p-3.5 flex flex-col gap-3"></div>
+
+  <!-- ========================================================================
+       10. SZENEN-STUDIO & JPEG-EDITOR (Strg+Shift+K)
+       ======================================================================== -->
+  <div id="imgconv-overlay" role="dialog" aria-modal="true" aria-label="Szenen-Studio">
+    <div class="liquid-glass-strong w-full max-w-4xl rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/15">
+        <h2 class="font-display text-xl font-bold text-amber-200">🖼 Szenen-Studio &amp; JPEG-Optimierer</h2>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="exportScenesJs()" class="glass-btn-primary rounded-full px-4 py-1.5 text-xs">⬇ szenen.js exportieren</button>
+          <button type="button" onclick="closeSceneStudio()" class="glass-btn rounded-full px-4 py-1.5 text-xs font-semibold">Schließen (Esc)</button>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-200/85 leading-relaxed">
+        Ziehe große Panoramabilder (.png / .jpg) hier hinein, um sie direkt als kompakte <strong>.jpg-Dateien</strong> (85 % Qualität, max. 4096 px) für deinen Ordner <code class="text-amber-200">when-where/bilder/</code> herunterzuladen und den relativen Pfad einer Szene zuzuordnen.
+      </p>
+
+      <div id="studio-dropzone" class="border-2 border-dashed border-white/30 rounded-2xl p-6 text-center cursor-pointer hover:border-amber-300/70 hover:bg-white/5 transition-all">
+        <div class="font-bold text-sm text-amber-100">Bilder hierher ziehen oder klicken</div>
+        <div class="text-xs text-slate-300/75 mt-1">Wandelt PNGs/JPEGs lokal in kompakte JPEGs um – ideal für GitHub Pages</div>
+        <input type="file" id="studio-fileinput" accept="image/*" multiple class="hidden" />
+      </div>
+
+      <div id="studio-status" class="text-xs text-slate-300"></div>
+      <div id="studio-list" class="space-y-3 max-h-[55vh] overflow-y-auto glass-scroll"></div>
+    </div>
+  </div>
+
+  <!-- Externe Szenendaten -->
+  <script src="./szenen.js"></script>
+
+  <script>
+    /* ==========================================================================
+       1. SZENEN-DATEN & DEMO-FALLBACK
+       ========================================================================== */
+    const DEMO_ROUNDS = [
+      {
+        id: 1, epoch: 'Urgeschichte', title: 'Der Turmbau zu Babel', year: -2200,
+        lat: 32.5364, lng: 44.4208, locationName: 'Ebene Schinar (Babylon), Mesopotamien',
+        bibleRef: '1. Mose 11,1–9',
+        info: 'In der fruchtbaren Ebene am Euphrat errichteten Menschen aus gebrannten Ziegeln einen gewaltigen Stufenturm (Zikkurat), bevor sich die Sprachen zerstreuten.',
+        image: ''
+      },
+      {
+        id: 2, epoch: 'Königszeit', title: 'Der Tempel Salomos in Jerusalem', year: -960,
+        lat: 31.7781, lng: 35.2354, locationName: 'Tempelberg, Jerusalem',
+        bibleRef: '1. Könige 6–8',
+        info: 'König Salomo erbaute auf dem Berg Moria in Jerusalem das erste große Heiligtum Israels aus Zedernholz vom Libanon und behauenen Kalksteinen.',
+        image: ''
+      },
+      {
+        id: 3, epoch: 'Neues Testament', title: 'Die Bergpredigt am See Genezareth', year: 30,
+        lat: 32.8808, lng: 35.5558, locationName: 'Nordufer des Sees Genezareth, Galiläa',
+        bibleRef: 'Matthäus 5–7',
+        info: 'An den Hügeln oberhalb von Kapernaum am See Genezareth lehrte Jesus eine große Menschenmenge die Seligpreisungen und das Vaterunser.',
+        image: ''
+      }
+    ];
+
+    const hasExternalRounds = (typeof rounds !== 'undefined' && Array.isArray(rounds) && rounds.length > 0);
+    const sceneRounds = hasExternalRounds ? rounds : [];
+    const ROUNDS_STORAGE_KEY = 'whenWhereRoundsData_v2';
+    window.__localScenePreviewUrls = window.__localScenePreviewUrls || new Map();
+
+    /* ==========================================================================
+       2. KONSTANTEN & GLOBALER SPIELZUSTAND
+       ========================================================================== */
+    const PANO_BASE_HAOV = 240;
+    const PANO_START_ZOOM = 1.4;
+    let activePanoMetrics = null;
+    let panoViewer = null;
+    let sceneLoadToken = 0;
+
+    const DEFAULT_MAP_CENTER = [33.5, 35.5];
+    const DEFAULT_MAP_ZOOM = 4;
+
+    const TILE_URLS = {
+      satellite: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attribution: '© Esri'
+      },
+      relief: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}',
+        attribution: '© Esri'
+      }
+    };
+
+    const EPOCH_MARKERS = [
+      { label: 'Urgeschichte', year: -3000 },
+      { label: 'Erzväter', year: -1750 },
+      { label: 'Königszeit', year: -950 },
+      { label: 'Exil', year: -539 },
+      { label: 'Neues Test.', year: 33 }
+    ];
+
+    const TEAM_COLORS = ['#38bdf8', '#f43f5e', '#10b981', '#a855f7', '#f59e0b', '#ec4899'];
+
+    const state = {
+      phase: 'start',
+      mode: 'qr', // 'qr' | 'solo' | 'team'
+      difficulty: 'guided',
+      roundsPerSession: 5,
+      afterFirstSeconds: 30,
+      firstBonusEnabled: false,
+      timerLimitSeconds: 0,
+      timerRemaining: 0,
+      afterFirstActive: false,
+      firstSubmitTeamId: null,
+      teamCount: 2,
+      teams: [
+        { name: 'Team 1', color: '#38bdf8' },
+        { name: 'Team 2', color: '#f43f5e' },
+        { name: 'Team 3', color: '#10b981' },
+        { name: 'Team 4', color: '#a855f7' },
+        { name: 'Team 5', color: '#f59e0b' },
+        { name: 'Team 6', color: '#ec4899' }
+      ],
+      soundEnabled: true,
+      activePlayers: [],
+      sessionRounds: [],
+      currentRoundIndex: 0,
+      currentPlayerIndex: 0,
+      roundResults: [],
+      currentPin: null,
+      selectedYear: -1000,
+      mapExpanded: false,
+      mapPinned: false,
+      isPanoramaMode: false,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      imageFit: 'cover',
+      uiHidden: false,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      pinchStartDist: 0,
+      pinchStartZoom: 1
+    };
+
+    const maps = {
+      mini: { instance: null, tileLayer: null, marker: null, style: 'satellite' },
+      resolution: { instance: null, tileLayer: null, layerGroup: null, style: 'satellite' },
+      summary: { instance: null, tileLayer: null, layerGroup: null, style: 'satellite' }
+    };
+
+    /* ==========================================================================
+       3. SOUNDEFFEKTE (WEB AUDIO API)
+       ========================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      function getCtx() {
+        if (!state.soundEnabled) return null;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!ctx) { try { ctx = new AC(); } catch (e) { return null; } }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, endFreq, dur, gain = 0.06, type = 'sine', offset = 0) {
+        const c = getCtx();
+        if (!c) return;
+        const now = c.currentTime + offset;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gain, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      }
+      return {
+        click() { tone(640, 820, 0.05, 0.04); },
+        pin() { tone(520, 780, 0.09, 0.07, 'triangle'); },
+        submit() { tone(523, null, 0.14, 0.07, 'triangle'); tone(784, null, 0.2, 0.06, 'sine', 0.05); },
+        start() { [293, 370, 440, 587].forEach((n, i) => tone(n, null, 0.24, 0.06, 'triangle', i * 0.06)); },
+        timerTick(s) { tone(s <= 3 ? 1046 : 880, 740, 0.09, s <= 3 ? 0.08 : 0.05, 'triangle'); },
+        timerExpired() { tone(440, 220, 0.35, 0.08, 'sawtooth'); },
+        scoreReveal(score) {
+          const notes = score >= 7000 ? [523, 659, 784, 1046] : [440, 554, 659];
+          notes.forEach((n, i) => tone(n, null, 0.3, 0.065, 'triangle', i * 0.07));
+        },
+        summaryFanfare() {
+          [392, 494, 587, 784, 988].forEach((n, i) => tone(n, null, 0.42, 0.065, 'triangle', i * 0.08));
+        }
+      };
+    })();
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const el = document.getElementById('sound-icon-label');
+      if (el) el.textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (state.soundEnabled) SoundFX.click();
+    }
+
+    /* ==========================================================================
+       4. HILFSFUNKTIONEN (ZEITSTRAHL, DISTANZ, PUNKTE, FORMATTING)
+       ========================================================================== */
+    function formatNumber(n) { return Math.round(Number(n) || 0).toLocaleString('de-DE'); }
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function formatTimerClock(sec) {
+      const c = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(c / 60)).padStart(2, '0')}:${String(c % 60).padStart(2, '0')}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const cls = type === 'warn' ? 'border-amber-300/75 text-amber-100' : 'border-white/30 text-slate-100';
+      el.className = `toast-item liquid-glass-strong rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold border ${cls}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text, okMsg = 'Kopiert!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(okMsg);
+      } catch (e) {
+        showToast('Kopieren fehlgeschlagen.', 'warn');
+      }
+    }
+
+    function sliderToYear(s) {
+      const v = Math.max(0, Math.min(1000, Number(s)));
+      if (v <= 250) return Math.round(-4000 + v * 8);
+      if (v <= 550) return Math.round(-2000 + (v - 250) * 5);
+      if (v <= 750) return Math.min(-1, Math.round(-500 + (v - 550) * 2.5));
+      return Math.max(1, Math.min(100, Math.round(1 + ((v - 750) / 250) * 99)));
+    }
+
+    function yearToSlider(year) {
+      let y = Math.max(-4000, Math.min(100, Number(year)));
+      if (y === 0) y = 1;
+      if (y <= -2000) return (y + 4000) / 8;
+      if (y <= -500) return 250 + (y + 2000) / 5;
+      if (y <= -1) return 550 + ((y + 500) / 499) * 200;
+      return 750 + ((y - 1) / 99) * 250;
+    }
+
+    function shiftYearSkippingZero(year, delta) {
+      let y = year + delta;
+      if (year < 0 && y >= 0) y += 1;
+      else if (year > 0 && y <= 0) y -= 1;
+      if (y === 0) y = delta > 0 ? 1 : -1;
+      return Math.max(-4000, Math.min(100, y));
+    }
+
+    function formatYear(year) {
+      const y = Math.round(year);
+      return y < 0 ? `${Math.abs(y)} v. Chr.` : `${Math.max(1, y)} n. Chr.`;
+    }
+
+    function haversineDistanceKm(lat1, lng1, lat2, lng2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcLocationScore(distKm) {
+      return Math.round(5000 * Math.exp(-distKm / 450));
+    }
+
+    function calcTimeScore(guessYear, targetYear) {
+      let grace = 0, tol = 15;
+      if (targetYear <= -2000) { grace = 100; tol = 900; }
+      else if (targetYear <= -1200) { grace = 60; tol = 420; }
+      else if (targetYear <= -600) { grace = 40; tol = 320; }
+      else if (targetYear <= -30) { grace = 25; tol = 200; }
+      const diff = Math.max(0, Math.abs(guessYear - targetYear) - grace);
+      return Math.round(5000 * Math.exp(-diff / tol));
+    }
+
+    function svgToDataUri(svg) { return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg.trim()); }
+
+    function buildArtwork() {
+      return svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#050814"/>
+              <stop offset="45%" stop-color="#0f1b38"/>
+              <stop offset="76%" stop-color="#352538"/>
+              <stop offset="100%" stop-color="#8b4d2a"/>
+            </linearGradient>
+            <radialGradient id="sun" cx="50%" cy="62%" r="48%">
+              <stop offset="0%" stop-color="#fde68a" stop-opacity="0.58"/>
+              <stop offset="42%" stop-color="#f59e0b" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#050814" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="1600" height="900" fill="url(#sky)"/>
+          <rect width="1600" height="900" fill="url(#sun)"/>
+          <path d="M0 720 Q340 630 700 680 T1600 660 L1600 900 L0 900 Z" fill="#131c31" opacity="0.72"/>
+          <path d="M0 785 Q460 720 900 765 T1600 745 L1600 900 L0 900 Z" fill="#090e1d" opacity="0.92"/>
+        </svg>
+      `);
+    }
+
+    function buildPlaceholderArtwork(round) {
+      const title = round ? `${round.title} (${round.epoch})` : 'Szene ohne Bild';
+      return svgToDataUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f172a"/>
+              <stop offset="55%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#3b2618"/>
+            </linearGradient>
+          </defs>
+          <rect width="1600" height="900" fill="url(#bg)"/>
+          <circle cx="800" cy="430" r="240" fill="none" stroke="#f5c451" stroke-opacity="0.24" stroke-width="2" stroke-dasharray="10 10"/>
+          <text x="800" y="420" text-anchor="middle" fill="#fde68a" font-family="Georgia, serif" font-size="44" font-weight="700">${escapeHtml(title)}</text>
+          <text x="800" y="476" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="22">Lege die JPEG-Datei in ./bilder/ ab oder nutze das Studio (Strg + Shift + K)</text>
+        </svg>
+      `);
+    }
+
+    function hasRealSceneImage(round) {
+      if (!round || typeof round.image !== 'string') return false;
+      const src = round.image.trim();
+      if (!src || src.includes('HIER_BASE64_BILD_')) return false;
+      return src.startsWith('data:image/') || src.startsWith('http') || src.startsWith('./') || src.startsWith('/') || src.startsWith('bilder/') || /\.(jpe?g|png|webp|avif)(\?.*)?$/i.test(src);
+    }
+
+    function resolveSceneImageSrc(rawSrc) {
+      const trimmed = String(rawSrc || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('data:image/')) return trimmed;
+      if (window.__localScenePreviewUrls.has(trimmed)) return window.__localScenePreviewUrls.get(trimmed);
+      if (trimmed.startsWith('bilder/')) {
+        const norm = './' + trimmed;
+        return window.__localScenePreviewUrls.get(norm) || norm;
+      }
+      return trimmed;
+    }
+
+    function createGuessPinIcon(color, label = '') {
+      const badge = label
+        ? `<div style="position:absolute;bottom:34px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 7px;border-radius:8px;background:rgba(10,15,28,0.88);border:1px solid ${color};color:#fff;font-size:10px;font-weight:700;">${escapeHtml(label)}</div>`
+        : '';
+      return L.divIcon({
+        className: 'custom-guess-pin',
+        html: `<div class="custom-pin-anim" style="position:relative;width:28px;height:36px;">${badge}<svg width="28" height="36" viewBox="0 0 28 36" fill="none"><path d="M14 1C6.82 1 1 6.82 1 14C1 23.25 14 35 14 35C14 35 27 23.25 27 14C27 6.82 21.18 1 14 1Z" fill="${color}" stroke="#ffffff" stroke-width="2"/><circle cx="14" cy="14" r="5" fill="#ffffff"/></svg></div>`,
+        iconSize: [28, 36], iconAnchor: [14, 35], popupAnchor: [0, -34]
+      });
+    }
+
+    function createTargetPinIcon(badge = '') {
+      const inner = badge
+        ? `<text x="16" y="19" text-anchor="middle" fill="#161108" font-size="12" font-weight="800">${escapeHtml(badge)}</text>`
+        : `<circle cx="16" cy="15" r="5.5" fill="#161108"/>`;
+      return L.divIcon({
+        className: 'custom-target-pin',
+        html: `<div class="custom-pin-anim" style="width:32px;height:40px;"><svg width="32" height="40" viewBox="0 0 32 40" fill="none"><path d="M16 1C7.72 1 1 7.72 1 16C1 26.5 16 39 16 39C16 39 31 26.5 31 16C31 7.72 24.28 1 16 1Z" fill="#f5c451" stroke="#fffbeb" stroke-width="2.2"/>${inner}</svg></div>`,
+        iconSize: [32, 40], iconAnchor: [16, 39], popupAnchor: [0, -36]
+      });
+    }
+
+    /* ==========================================================================
+       5. STARTSEITE: MODUS, REGELN, TEAMS
+       ========================================================================== */
+    function loadBuiltInDemoScenes() {
+      sceneRounds.length = 0;
+      DEMO_ROUNDS.forEach((r) => sceneRounds.push({ ...r }));
+      document.getElementById('missing-scenes-overlay').classList.add('hidden');
+      updateStartRoundsSummary();
+      showToast('3 Demo-Szenen geladen – du kannst direkt losspielen!');
+    }
+
+    function getConfiguredTeamsList() {
+      return state.teams.slice(0, state.teamCount).map((t, idx) => ({
+        id: idx,
+        name: (t.name || '').trim() || `Team ${idx + 1}`,
+        color: t.color
+      }));
+    }
+
+    function updateStartRoundsSummary() {
+      const sessionCount = Math.min(state.roundsPerSession, sceneRounds.length);
+      const summaryEl = document.getElementById('start-rounds-summary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `<strong class="text-amber-200">${sessionCount}</strong> zufällige Bilder (aus <strong id="start-rounds-count" class="text-amber-200">${sceneRounds.length}</strong> Szenen)`;
+      }
+    }
+
+    function setGameMode(mode) {
+      state.mode = mode;
+      document.getElementById('mode-qr-btn').classList.toggle('glass-btn-active', mode === 'qr');
+      document.getElementById('mode-solo-btn').classList.toggle('glass-btn-active', mode === 'solo');
+      document.getElementById('mode-team-btn').classList.toggle('glass-btn-active', mode === 'team');
+
+      document.getElementById('team-config-panel').classList.toggle('hidden', mode === 'solo');
+      document.getElementById('after-first-box').classList.toggle('hidden', mode !== 'qr');
+      document.getElementById('first-bonus-label').classList.toggle('hidden', mode !== 'qr');
+      document.getElementById('start-qr-lobby-btn').classList.toggle('hidden', mode !== 'qr');
+
+      const qrCol = document.getElementById('start-qr-col');
+      const settingsCol = document.getElementById('start-settings-col');
+      const cardShell = document.getElementById('start-card-shell');
+      if (qrCol) qrCol.classList.toggle('hidden', mode !== 'qr');
+      if (settingsCol) {
+        settingsCol.classList.toggle('lg:col-span-7', mode === 'qr');
+        settingsCol.classList.toggle('lg:col-span-12', mode !== 'qr');
+      }
+      if (cardShell) {
+        cardShell.classList.toggle('max-w-5xl', mode === 'qr');
+        cardShell.classList.toggle('max-w-3xl', mode !== 'qr');
+      }
+
+      const hint = document.getElementById('team-config-hint');
+      if (hint) {
+        hint.textContent = mode === 'qr'
+          ? 'Änderungen erscheinen sofort live auf den Handys.'
+          : 'Jedes Team tippt pro Bild verdeckt nacheinander auf diesem Gerät.';
+      }
+      SoundFX.click();
+      if (mode === 'qr' && !mp.active) {
+        startMultiplayerHost();
+      } else if (mp.active) {
+        broadcastMpState();
+      }
+    }
+
+    function setDifficulty(diff) {
+      state.difficulty = diff;
+      document.getElementById('diff-guided-btn').classList.toggle('glass-btn-active', diff === 'guided');
+      document.getElementById('diff-expert-btn').classList.toggle('glass-btn-active', diff === 'expert');
+      SoundFX.click();
+      if (mp.active) broadcastMpState();
+    }
+
+    function setRoundsPerSession(count) {
+      state.roundsPerSession = count;
+      document.querySelectorAll('.rounds-preset-btn').forEach((btn) => {
+        btn.classList.toggle('glass-btn-active', Number(btn.dataset.roundsPreset) === count);
+      });
+      updateStartRoundsSummary();
+      SoundFX.click();
+    }
+
+    function setAfterFirstCountdown(sec) {
+      state.afterFirstSeconds = sec;
+      document.querySelectorAll('.af-preset-btn').forEach((btn) => {
+        btn.classList.toggle('glass-btn-active', Number(btn.dataset.afPreset) === sec);
+      });
+      const valEl = document.getElementById('after-first-value');
+      if (valEl) valEl.textContent = sec === 0 ? 'Aus' : `${sec} s`;
+      SoundFX.click();
+    }
+
+    function setTimerLimit(sec) {
+      state.timerLimitSeconds = sec;
+      document.querySelectorAll('.timer-preset-btn').forEach((btn) => {
+        btn.classList.toggle('glass-btn-active', Number(btn.dataset.timerPreset) === sec);
+      });
+      const valEl = document.getElementById('start-timer-value');
+      if (valEl) valEl.textContent = sec === 0 ? 'Aus' : formatTimerClock(sec);
+      SoundFX.click();
+    }
+
+    function setTeamCount(count) {
+      state.teamCount = count;
+      document.querySelectorAll('.team-count-btn').forEach((btn) => {
+        btn.classList.toggle('glass-btn-active', Number(btn.dataset.teamCount) === count);
+      });
+      renderTeamInputs();
+      SoundFX.click();
+      if (mp.active) {
+        updateQrLobbyUI();
+        broadcastMpState();
+      }
+    }
+
+    function renderTeamInputs() {
+      const grid = document.getElementById('team-inputs-grid');
+      if (!grid) return;
+      grid.innerHTML = state.teams.slice(0, state.teamCount).map((team, idx) => `
+        <div class="rounded-xl p-2 bg-slate-950/35 border border-white/15 flex items-center gap-2">
+          <div class="flex items-center gap-1 shrink-0">
+            ${TEAM_COLORS.map((hex) => `
+              <button type="button" onclick="updateTeamColor(${idx}, '${hex}')"
+                class="w-3.5 h-3.5 rounded-full border ${team.color === hex ? 'scale-125 border-white ring-2 ring-white/40' : 'border-white/30 opacity-65 hover:opacity-100'}"
+                style="background:${hex}"></button>
+            `).join('')}
+          </div>
+          <input type="text" value="${escapeHtml(team.name)}"
+            oninput="updateTeamName(${idx}, this.value)"
+            placeholder="Team ${idx + 1}"
+            class="glass-input rounded-lg px-2.5 py-1 text-xs sm:text-sm w-full" />
+        </div>
+      `).join('');
+    }
+
+    function updateTeamName(idx, val) {
+      state.teams[idx].name = val;
+      if (mp.active) {
+        updateQrLobbyUI();
+        broadcastMpState();
+      }
+    }
+
+    function updateTeamColor(idx, hex) {
+      state.teams[idx].color = hex;
+      renderTeamInputs();
+      SoundFX.click();
+      if (mp.active) {
+        updateQrLobbyUI();
+        broadcastMpState();
+      }
+    }
+
+    /* ==========================================================================
+       6. 3D-PANORAMA (PANNELLUM) & 2D-FALLBACK
+       ========================================================================== */
+    function destroyPanoramaViewer() {
+      sceneLoadToken++;
+      if (panoViewer) {
+        try { panoViewer.destroy(); } catch (e) {}
+        panoViewer = null;
+      }
+      const panoEl = document.getElementById('panorama');
+      if (panoEl) { panoEl.style.display = 'none'; panoEl.innerHTML = ''; }
+      state.isPanoramaMode = false;
+      activePanoMetrics = null;
+    }
+
+    function computePanoramaGeometry(imageRatio, containerEl) {
+      const safeRatio = (Number.isFinite(imageRatio) && imageRatio > 0) ? imageRatio : 4;
+      const haov = PANO_BASE_HAOV;
+      const vaov = Math.min(120, Math.max(20, haov / safeRatio));
+      const rect = containerEl ? containerEl.getBoundingClientRect() : null;
+      const vpAspect = ((rect && rect.width) || window.innerWidth) / Math.max(1, (rect && rect.height) || window.innerHeight);
+      const rawFullHfov = 2 * Math.atan(vpAspect * Math.tan((vaov / 2) * (Math.PI / 180))) * (180 / Math.PI);
+      const fullHeightHfov = Math.min(120, Math.min(haov, Math.max(35, +rawFullHfov.toFixed(2))));
+      const maxHfov = Math.min(120, Math.min(haov, Math.max(fullHeightHfov, Math.ceil(rawFullHfov))));
+      const minHfov = Math.min(28, +(fullHeightHfov * 0.35).toFixed(2));
+      const startHfov = Math.max(minHfov, Math.min(maxHfov, +(fullHeightHfov / PANO_START_ZOOM).toFixed(2)));
+      return { imageRatio: safeRatio, haov, vaov, minYaw: -haov / 2, maxYaw: haov / 2, minPitch: -vaov / 2, maxPitch: vaov / 2, fullHeightHfov, startHfov, minHfov, maxHfov };
+    }
+
+    function updatePanoZoomIndicator() {
+      const zInd = document.getElementById('zoom-indicator');
+      if (!zInd || !state.isPanoramaMode || !panoViewer) return;
+      try {
+        const base = activePanoMetrics ? activePanoMetrics.fullHeightHfov : 90;
+        zInd.textContent = `${Math.max(100, Math.round((base / Math.max(1, panoViewer.getHfov())) * 100))}%`;
+      } catch (e) {}
+    }
+
+    function activate2DFallback(imageSrc, round = null) {
+      destroyPanoramaViewer();
+      const layer = document.getElementById('scene-transform-layer');
+      const img = document.getElementById('scene-image');
+      if (layer) layer.style.display = 'flex';
+      if (img) {
+        img.style.display = 'block';
+        img.onerror = () => { img.onerror = null; img.src = round ? buildPlaceholderArtwork(round) : buildArtwork(); };
+        img.src = imageSrc;
+      }
+      state.zoom = 1; state.panX = 0; state.panY = 0;
+      applySceneTransform();
+      const fitBtn = document.getElementById('fit-toggle-btn');
+      if (fitBtn) fitBtn.classList.remove('hidden');
+    }
+
+    function activatePanoramaViewer(imageSrc, round, ratio) {
+      const layer = document.getElementById('scene-transform-layer');
+      const panoEl = document.getElementById('panorama');
+      if (!panoEl || typeof pannellum === 'undefined') {
+        activate2DFallback(imageSrc, round);
+        return;
+      }
+      if (layer) layer.style.display = 'none';
+      panoEl.innerHTML = '';
+      panoEl.style.display = 'block';
+
+      const m = computePanoramaGeometry(ratio, panoEl);
+      activePanoMetrics = m;
+      try {
+        panoViewer = pannellum.viewer('panorama', {
+          type: 'equirectangular', panorama: imageSrc, autoLoad: true, showControls: false,
+          compass: false, keyboardZoom: false, avoidShowingBackground: true,
+          haov: m.haov, vaov: m.vaov, vOffset: 0, hfov: m.startHfov, minHfov: m.minHfov, maxHfov: m.maxHfov,
+          yaw: 0, pitch: 0, minYaw: m.minYaw, maxYaw: m.maxYaw, minPitch: m.minPitch, maxPitch: m.maxPitch
+        });
+        state.isPanoramaMode = true;
+        const fitBtn = document.getElementById('fit-toggle-btn');
+        if (fitBtn) fitBtn.classList.add('hidden');
+        panoViewer.on('zoomchange', updatePanoZoomIndicator);
+        panoViewer.on('error', () => activate2DFallback(buildPlaceholderArtwork(round), round));
+        updatePanoZoomIndicator();
+      } catch (e) {
+        activate2DFallback(imageSrc, round);
+      }
+    }
+
+    function loadSceneMedia(round) {
+      destroyPanoramaViewer();
+      const token = ++sceneLoadToken;
+      if (!hasRealSceneImage(round)) {
+        activate2DFallback(buildPlaceholderArtwork(round), round);
+        return;
+      }
+      const src = resolveSceneImageSrc(round.image);
+      const probe = new Image();
+      probe.onload = () => {
+        if (token !== sceneLoadToken) return;
+        const ratio = probe.naturalHeight > 0 ? probe.naturalWidth / probe.naturalHeight : 1;
+        if (ratio >= 2.2 && typeof pannellum !== 'undefined') activatePanoramaViewer(src, round, ratio);
+        else activate2DFallback(src, round);
+      };
+      probe.onerror = () => {
+        if (token !== sceneLoadToken) return;
+        showToast(`Bild nicht gefunden: ${round.image}`, 'warn');
+        activate2DFallback(buildPlaceholderArtwork(round), round);
+      };
+      probe.src = src;
+    }
+
+    function applySceneTransform() {
+      const layer = document.getElementById('scene-transform-layer');
+      if (!layer) return;
+      if (state.zoom <= 1) { state.panX = 0; state.panY = 0; }
+      layer.style.transform = `translate3d(${state.panX}px, ${state.panY}px, 0) scale(${state.zoom})`;
+      const zInd = document.getElementById('zoom-indicator');
+      if (zInd && !state.isPanoramaMode) zInd.textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function zoomScene(delta) {
+      if (state.isPanoramaMode && panoViewer) {
+        const minH = activePanoMetrics ? activePanoMetrics.minHfov : 28;
+        const maxH = activePanoMetrics ? activePanoMetrics.maxHfov : 100;
+        panoViewer.setHfov(Math.max(minH, Math.min(maxH, panoViewer.getHfov() + (delta > 0 ? -10 : 10))), 200);
+        setTimeout(updatePanoZoomIndicator, 220);
+        return;
+      }
+      state.zoom = Math.max(1, Math.min(4.5, +(state.zoom + delta).toFixed(2)));
+      applySceneTransform();
+    }
+
+    function resetSceneTransform() {
+      if (state.isPanoramaMode && panoViewer) {
+        panoViewer.lookAt(0, 0, activePanoMetrics ? activePanoMetrics.startHfov : 55, 320);
+        setTimeout(updatePanoZoomIndicator, 340);
+        return;
+      }
+      state.zoom = 1; state.panX = 0; state.panY = 0;
+      applySceneTransform();
+    }
+
+    function toggleImageFit() {
+      if (state.isPanoramaMode) return;
+      state.imageFit = state.imageFit === 'cover' ? 'contain' : 'cover';
+      document.getElementById('scene-image').classList.toggle('fit-contain', state.imageFit === 'contain');
+      document.getElementById('fit-toggle-label').textContent = state.imageFit === 'cover' ? 'Cover' : 'Contain';
+      resetSceneTransform();
+    }
+
+    function toggleHideUI(hide) {
+      state.uiHidden = hide;
+      document.body.classList.toggle('ui-hidden', hide);
+    }
+
+    /* ==========================================================================
+       7. TIMER-LOGIK (MAX. RUNDENZEIT & COUNTDOWN NACH 1. TIPP)
+       ========================================================================== */
+    let turnTimerInterval = null;
+
+    function stopTurnTimer() {
+      if (turnTimerInterval) { clearInterval(turnTimerInterval); turnTimerInterval = null; }
+      state.afterFirstActive = false;
+      const pill = document.getElementById('hud-timer-pill');
+      if (pill) {
+        pill.classList.remove('timer-critical');
+        pill.classList.add('hidden');
+      }
+    }
+
+    function updateTimerHUD() {
+      const pill = document.getElementById('hud-timer-pill');
+      const disp = document.getElementById('hud-timer-display');
+      const prefix = document.getElementById('hud-timer-prefix');
+      if (!pill || !disp) return;
+
+      if (state.timerRemaining <= 0 && !state.afterFirstActive && state.timerLimitSeconds <= 0) {
+        pill.classList.add('hidden');
+        return;
+      }
+      pill.classList.remove('hidden');
+      disp.textContent = formatTimerClock(state.timerRemaining);
+      if (prefix) prefix.classList.toggle('hidden', !state.afterFirstActive);
+      pill.classList.toggle('timer-critical', state.timerRemaining > 0 && state.timerRemaining <= 10);
+    }
+
+    function startCountdownTimer(seconds, isAfterFirst = false) {
+      if (turnTimerInterval) clearInterval(turnTimerInterval);
+      state.timerRemaining = seconds;
+      state.afterFirstActive = isAfterFirst;
+      updateTimerHUD();
+
+      turnTimerInterval = setInterval(() => {
+        if (state.phase !== 'playing') return;
+        state.timerRemaining = Math.max(0, state.timerRemaining - 1);
+        updateTimerHUD();
+        if (mp.active) broadcastMpState();
+
+        if (state.timerRemaining > 0 && state.timerRemaining <= 10) {
+          SoundFX.timerTick(state.timerRemaining);
+        } else if (state.timerRemaining === 0) {
+          stopTurnTimer();
+          SoundFX.timerExpired();
+          if (state.mode === 'qr') {
+            showToast('Zeit abgelaufen! Alle Tipps werden jetzt ausgewertet.', 'warn');
+            resolveQrRoundNow();
+          } else {
+            showToast('Zeit abgelaufen! Dein aktueller Tipp wird gewertet.', 'warn');
+            submitCurrentGuess({ timedOut: true });
+          }
+        }
+      }, 1000);
+    }
+
+    /* ==========================================================================
+       8. SPIELFLUSS (START, RUNDEN, EINLOGGEN, AUFLÖSUNG, SUMMARY)
+       ========================================================================== */
+    function selectRandomSessionRounds() {
+      const shuffle = (arr) => {
+        const c = [...arr];
+        for (let i = c.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [c[i], c[j]] = [c[j], c[i]];
+        }
+        return c;
+      };
+      const withImg = shuffle(sceneRounds.filter(hasRealSceneImage));
+      const noImg = shuffle(sceneRounds.filter((r) => !hasRealSceneImage(r)));
+      return [...withImg, ...noImg].slice(0, Math.min(state.roundsPerSession, sceneRounds.length));
+    }
+
+    function startGame() {
+      if (!sceneRounds.length) {
+        document.getElementById('missing-scenes-overlay').classList.remove('hidden');
+        return;
+      }
+
+      if (state.mode === 'solo') {
+        state.activePlayers = [{ id: 0, name: 'Einzelspieler', color: '#f59e0b', totalScore: 0 }];
+      } else {
+        state.activePlayers = getConfiguredTeamsList().map((t) => ({ ...t, totalScore: 0 }));
+      }
+
+      stopTurnTimer();
+      destroyPanoramaViewer();
+      state.currentRoundIndex = 0;
+      state.currentPlayerIndex = 0;
+      state.roundResults = [];
+      state.sessionRounds = selectRandomSessionRounds();
+      toggleHideUI(false);
+      SoundFX.start();
+
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('summary-overlay').classList.add('hidden');
+      document.getElementById('resolution-overlay').classList.add('hidden');
+      document.getElementById('top-hud').classList.remove('hidden');
+
+      const isQr = state.mode === 'qr';
+      document.getElementById('timeline-shell').classList.toggle('hidden', isQr);
+      document.getElementById('mini-map-shell').classList.toggle('hidden', isQr);
+      document.getElementById('qr-beamer-dock').classList.toggle('hidden', !isQr);
+      document.getElementById('hud-qr-btn').classList.toggle('hidden', !isQr);
+      document.getElementById('hud-qr-btn').classList.toggle('flex', isQr);
+      document.getElementById('hud-score-block').classList.toggle('hidden', isQr);
+
+      if (!isQr) {
+        initMiniMap();
+        renderEpochMarkers();
+      }
+      loadRound(0);
+    }
+
+    function loadRound(roundIndex) {
+      stopTurnTimer();
+      destroyPanoramaViewer();
+      state.currentRoundIndex = roundIndex;
+      state.currentPlayerIndex = 0;
+      state.firstSubmitTeamId = null;
+      state.afterFirstActive = false;
+
+      const round = state.sessionRounds[roundIndex];
+      state.roundResults[roundIndex] = { round, guesses: [] };
+      loadSceneMedia(round);
+
+      if (state.mode === 'qr') {
+        mp.roundSubmissions.clear();
+        mp.roundDrafts.clear();
+        state.phase = 'playing';
+        updateHUD();
+        renderQrBeamerDock();
+        if (state.timerLimitSeconds > 0) {
+          startCountdownTimer(state.timerLimitSeconds, false);
+        }
+        broadcastMpState();
+      } else {
+        preparePlayerTurn();
+      }
+    }
+
+    function preparePlayerTurn() {
+      stopTurnTimer();
+      state.currentPin = null;
+      if (maps.mini.marker && maps.mini.instance) {
+        maps.mini.instance.removeLayer(maps.mini.marker);
+        maps.mini.marker = null;
+      }
+      if (maps.mini.instance) maps.mini.instance.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM, { animate: false });
+      if (!state.mapPinned) setMapExpanded(false);
+
+      setSelectedYear(-1000);
+      updatePinStatusUI();
+
+      if (state.mode === 'team') {
+        updateHUD();
+        showTeamHandoff();
+      } else {
+        state.phase = 'playing';
+        updateHUD();
+        if (state.timerLimitSeconds > 0) startCountdownTimer(state.timerLimitSeconds, false);
+        invalidateMiniMapSmoothly();
+      }
+    }
+
+    function showTeamHandoff() {
+      state.phase = 'handoff';
+      const p = state.activePlayers[state.currentPlayerIndex];
+      document.getElementById('handoff-round-label').textContent = `Bild ${state.currentRoundIndex + 1} von ${state.sessionRounds.length}`;
+      document.getElementById('handoff-title').textContent = `${p.name} ist dran`;
+      document.getElementById('handoff-continue-btn').textContent = `Weiter als ${p.name}`;
+      const ring = document.getElementById('handoff-color-ring');
+      ring.style.borderColor = p.color;
+      ring.style.background = `radial-gradient(circle, ${p.color}55 0%, rgba(15,23,42,0.8) 100%)`;
+      document.getElementById('handoff-overlay').classList.remove('hidden');
+    }
+
+    function confirmTeamHandoff() {
+      document.getElementById('handoff-overlay').classList.add('hidden');
+      state.phase = 'playing';
+      SoundFX.click();
+      updateHUD();
+      if (state.timerLimitSeconds > 0) startCountdownTimer(state.timerLimitSeconds, false);
+      invalidateMiniMapSmoothly();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-round').textContent = `${state.currentRoundIndex + 1} / ${state.sessionRounds.length}`;
+      const teamBadge = document.getElementById('hud-team-badge');
+      if (state.mode === 'qr') {
+        teamBadge.classList.add('hidden');
+        document.getElementById('hud-qr-code-pill').textContent = mp.roomCode || '----';
+        return;
+      }
+      const p = state.activePlayers[state.currentPlayerIndex];
+      document.getElementById('hud-score').textContent = formatNumber(p.totalScore);
+      if (state.mode === 'team') {
+        teamBadge.classList.remove('hidden'); teamBadge.classList.add('flex');
+        document.getElementById('hud-team-dot').style.background = p.color;
+        document.getElementById('hud-team-name').textContent = p.name;
+        document.getElementById('submit-btn-label').textContent = `Tipp für ${p.name}`;
+      } else {
+        teamBadge.classList.add('hidden');
+        document.getElementById('submit-btn-label').textContent = 'Tipp einloggen';
+      }
+    }
+
+    function updatePinStatusUI() {
+      const hint = document.getElementById('pin-status-hint');
+      const mapHint = document.getElementById('mini-map-coords-hint');
+      const mobDot = document.getElementById('mobile-map-pin-dot');
+      if (state.currentPin) {
+        if (hint) hint.innerHTML = `<span class="text-emerald-300 font-semibold">✓ Ort markiert</span>`;
+        if (mapHint) mapHint.textContent = `Pin: ${state.currentPin.lat.toFixed(2)}°, ${state.currentPin.lng.toFixed(2)}°`;
+        if (mobDot) mobDot.classList.remove('hidden');
+      } else {
+        if (hint) hint.textContent = '📍 Ort auf Karte markieren';
+        if (mapHint) mapHint.textContent = 'Klicke auf die Karte für deinen Pin';
+        if (mobDot) mobDot.classList.add('hidden');
+      }
+    }
+
+    function submitCurrentGuess({ timedOut = false } = {}) {
+      if (state.phase !== 'playing' || state.mode === 'qr') return;
+      if (!state.currentPin && !timedOut) {
+        showToast('Bitte setze zuerst einen Pin auf der Karte!', 'warn');
+        const shell = document.getElementById('mini-map-shell');
+        shell.classList.add('attention-pulse');
+        setMapExpanded(true);
+        setTimeout(() => shell.classList.remove('attention-pulse'), 1500);
+        return;
+      }
+      stopTurnTimer();
+      if (!timedOut) SoundFX.submit();
+
+      const round = state.sessionRounds[state.currentRoundIndex];
+      const player = state.activePlayers[state.currentPlayerIndex];
+      const hasPin = Boolean(state.currentPin);
+      const distKm = hasPin ? haversineDistanceKm(state.currentPin.lat, state.currentPin.lng, round.lat, round.lng) : null;
+      const locScore = hasPin ? calcLocationScore(distKm) : 0;
+      const timeScore = calcTimeScore(state.selectedYear, round.year);
+      const totalScore = locScore + timeScore;
+
+      player.totalScore += totalScore;
+      state.roundResults[state.currentRoundIndex].guesses.push({
+        playerId: player.id, playerName: player.name, playerColor: player.color,
+        hasPin, timedOut, lat: hasPin ? state.currentPin.lat : null, lng: hasPin ? state.currentPin.lng : null,
+        year: state.selectedYear, distanceKm: distKm, yearDiff: Math.abs(state.selectedYear - round.year),
+        locScore, timeScore, bonusScore: 0, totalScore
+      });
+
+      if (state.currentPlayerIndex < state.activePlayers.length - 1) {
+        state.currentPlayerIndex++;
+        preparePlayerTurn();
+      } else {
+        openResolutionOverlay();
+      }
+    }
+
+    function renderQrBeamerDock() {
+      const pillsEl = document.getElementById('qr-beamer-team-pills');
+      const statusEl = document.getElementById('qr-beamer-status-text');
+      if (!pillsEl) return;
+
+      let submittedCount = 0;
+      pillsEl.innerHTML = state.activePlayers.map((team) => {
+        const sub = mp.roundSubmissions.get(team.id);
+        if (sub) submittedCount++;
+        const isFirst = state.firstSubmitTeamId === team.id;
+        return `
+          <div class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition-all ${
+            sub ? 'bg-emerald-500/25 border-emerald-400/70 text-emerald-100' : 'bg-white/5 border-white/15 text-slate-200'
+          }">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${team.color}"></span>
+            <span>${escapeHtml(team.name)}</span>
+            <span class="ml-1">${sub ? (isFirst ? '⚡✓' : '✓') : '⏳'}</span>
+          </div>
+        `;
+      }).join('');
+
+      if (statusEl) {
+        statusEl.textContent = `${submittedCount} / ${state.activePlayers.length} Teams eingeloggt`;
+      }
+    }
+
+    function resolveQrRoundNow() {
+      if (state.phase !== 'playing' || state.mode !== 'qr') return;
+      stopTurnTimer();
+
+      const round = state.sessionRounds[state.currentRoundIndex];
+      const guesses = [];
+
+      state.activePlayers.forEach((team) => {
+        const sub = mp.roundSubmissions.get(team.id);
+        const draft = mp.roundDrafts.get(team.id);
+        const src = sub || draft;
+
+        if (src && src.year !== undefined) {
+          const hasPin = src.lat !== null && src.lng !== null && src.lat !== undefined;
+          const distKm = hasPin ? haversineDistanceKm(src.lat, src.lng, round.lat, round.lng) : null;
+          const locScore = hasPin ? calcLocationScore(distKm) : 0;
+          const timeScore = calcTimeScore(src.year, round.year);
+          const bonusScore = (state.firstBonusEnabled && state.firstSubmitTeamId === team.id && sub) ? 200 : 0;
+          const totalScore = locScore + timeScore + bonusScore;
+          team.totalScore += totalScore;
+
+          guesses.push({
+            playerId: team.id, playerName: team.name, playerColor: team.color,
+            hasPin, timedOut: !sub, lat: hasPin ? src.lat : null, lng: hasPin ? src.lng : null,
+            year: src.year, distanceKm: distKm, yearDiff: Math.abs(src.year - round.year),
+            locScore, timeScore, bonusScore, totalScore
+          });
+        } else {
+          guesses.push({
+            playerId: team.id, playerName: team.name, playerColor: team.color,
+            hasPin: false, timedOut: true, lat: null, lng: null,
+            year: null, distanceKm: null, yearDiff: null,
+            locScore: 0, timeScore: 0, bonusScore: 0, totalScore: 0
+          });
+        }
+      });
+
+      state.roundResults[state.currentRoundIndex].guesses = guesses;
+      openResolutionOverlay();
+    }
+
+    /* ==========================================================================
+       9. ZEITSTRAHL & LEAFLET-KARTEN (HOST)
+       ========================================================================== */
+    function renderEpochMarkers() {
+      const container = document.getElementById('epoch-markers-bar');
+      if (state.difficulty === 'expert') { container.classList.add('hidden'); return; }
+      container.classList.remove('hidden');
+      container.innerHTML = EPOCH_MARKERS.map((m) => `
+        <button type="button" onclick="setSelectedYear(${m.year})"
+          class="absolute -translate-x-1/2 top-0 flex flex-col items-center cursor-pointer"
+          style="left:${(yearToSlider(m.year) / 10).toFixed(2)}%">
+          <span class="w-1 h-1.5 rounded-full bg-amber-300/80 mb-0.5"></span>
+          <span class="px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10 whitespace-nowrap leading-none">${m.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function setSelectedYear(year) {
+      let y = Math.max(-4000, Math.min(100, Math.round(year)));
+      if (y === 0) y = 1;
+      state.selectedYear = y;
+      const sPos = yearToSlider(y);
+      document.getElementById('year-slider').value = Math.round(sPos);
+      document.getElementById('selected-year-display').textContent = formatYear(y);
+      document.getElementById('slider-fill-bar').style.width = `${(sPos / 10).toFixed(2)}%`;
+    }
+
+    function adjustYear(delta) { setSelectedYear(shiftYearSkippingZero(state.selectedYear, delta)); SoundFX.click(); }
+
+    document.getElementById('year-slider').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      state.selectedYear = sliderToYear(v);
+      document.getElementById('selected-year-display').textContent = formatYear(state.selectedYear);
+      document.getElementById('slider-fill-bar').style.width = `${(v / 10).toFixed(2)}%`;
+    });
+
+    function initMiniMap() {
+      if (maps.mini.instance) { invalidateMiniMapSmoothly(); return; }
+      const map = L.map('mini-map', { center: DEFAULT_MAP_CENTER, zoom: DEFAULT_MAP_ZOOM, minZoom: 2, maxZoom: 15, zoomControl: false, attributionControl: false });
+      maps.mini.instance = map;
+      applyTileLayer('mini', 'satellite');
+
+      map.on('click', (e) => {
+        if (state.phase !== 'playing') return;
+        const p = state.activePlayers[state.currentPlayerIndex];
+        state.currentPin = { lat: e.latlng.lat, lng: e.latlng.lng };
+        if (maps.mini.marker) {
+          maps.mini.marker.setLatLng(e.latlng);
+          maps.mini.marker.setIcon(createGuessPinIcon(p.color));
+        } else {
+          maps.mini.marker = L.marker(e.latlng, { icon: createGuessPinIcon(p.color) }).addTo(map);
+        }
+        SoundFX.pin();
+        updatePinStatusUI();
+      });
+
+      const shell = document.getElementById('mini-map-shell');
+      let openT = null, closeT = null;
+      shell.addEventListener('mouseenter', () => {
+        clearTimeout(closeT);
+        if (window.innerWidth > 900 && !state.mapPinned && !state.mapExpanded) openT = setTimeout(() => setMapExpanded(true), 55);
+      });
+      shell.addEventListener('mouseleave', () => {
+        clearTimeout(openT);
+        if (window.innerWidth > 900 && !state.mapPinned && state.mapExpanded) closeT = setTimeout(() => setMapExpanded(false), 180);
+      });
+      invalidateMiniMapSmoothly();
+    }
+
+    function zoomMiniMap(d) { if (maps.mini.instance) maps.mini.instance.setZoom(maps.mini.instance.getZoom() + d); }
+
+    function applyTileLayer(mapKey, styleKey) {
+      const m = maps[mapKey];
+      if (!m || !m.instance) return;
+      if (m.tileLayer) m.instance.removeLayer(m.tileLayer);
+      const cfg = TILE_URLS[styleKey];
+      m.tileLayer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: styleKey === 'relief' ? 8 : 17 }).addTo(m.instance);
+      m.style = styleKey;
+    }
+
+    function setMapLayer(mapKey, styleKey) {
+      applyTileLayer(mapKey, styleKey);
+      const p = mapKey === 'mini' ? 'mini' : (mapKey === 'resolution' ? 'res' : 'sum');
+      document.getElementById(`${p}-layer-sat`).classList.toggle('glass-btn-active', styleKey === 'satellite');
+      document.getElementById(`${p}-layer-rel`).classList.toggle('glass-btn-active', styleKey === 'relief');
+    }
+
+    function invalidateMiniMapSmoothly() {
+      if (maps.mini.instance) requestAnimationFrame(() => maps.mini.instance && maps.mini.instance.invalidateSize({ animate: false }));
+    }
+
+    function setMapExpanded(expanded) {
+      state.mapExpanded = expanded;
+      const shell = document.getElementById('mini-map-shell');
+      const backdrop = document.getElementById('mobile-map-backdrop');
+      const isMob = window.innerWidth <= 900;
+      if (shell) shell.classList.toggle('expanded', expanded);
+      if (backdrop) backdrop.classList.toggle('active', Boolean(expanded && isMob && state.phase === 'playing'));
+      const timeline = document.getElementById('timeline-shell');
+      if (timeline && !isMob) {
+        timeline.style.right = expanded ? 'calc(min(520px, 42vw) + 1.75rem + var(--sar))' : 'calc(348px + var(--sar))';
+      }
+      if (expanded) setTimeout(invalidateMiniMapSmoothly, 320);
+    }
+
+    function toggleMapExpanded() {
+      if (state.mapExpanded) state.mapPinned = false;
+      setMapExpanded(!state.mapExpanded);
+    }
+
+    function toggleMapPinned() {
+      state.mapPinned = !state.mapPinned;
+      document.getElementById('map-pin-btn').classList.toggle('glass-btn-active', state.mapPinned);
+      setMapExpanded(state.mapPinned);
+    }
+
+    /* ==========================================================================
+       10. RUNDEN-AUFLÖSUNG & ABSCHLUSS-DASHBOARD
+       ========================================================================== */
+    function openResolutionOverlay() {
+      stopTurnTimer();
+      state.phase = 'resolution';
+      document.getElementById('mobile-map-backdrop').classList.remove('active');
+
+      const result = state.roundResults[state.currentRoundIndex];
+      const round = result.round;
+
+      document.getElementById('res-round-pill').textContent = `Bild ${state.currentRoundIndex + 1} / ${state.sessionRounds.length}`;
+      document.getElementById('res-bible-ref').textContent = round.bibleRef;
+      document.getElementById('res-target-year-badge').textContent = `ca. ${formatYear(round.year)}`;
+      document.getElementById('res-title').textContent = round.title;
+      document.getElementById('res-location-name').textContent = round.locationName;
+      document.getElementById('res-info-text').textContent = round.info;
+
+      const isLast = state.currentRoundIndex >= state.sessionRounds.length - 1;
+      document.getElementById('res-next-label').textContent = isLast ? 'Zum Endergebnis' : 'Nächstes Bild';
+
+      const sorted = [...result.guesses].sort((a, b) => b.totalScore - a.totalScore);
+      const container = document.getElementById('res-scores-container');
+      container.innerHTML = sorted.map((g) => {
+        const pRef = state.activePlayers.find((p) => p.id === g.playerId);
+        const locPct = Math.round((g.locScore / 5000) * 100);
+        const timePct = Math.round((g.timeScore / 5000) * 100);
+        const distLabel = g.hasPin && g.distanceKm !== null ? `${formatNumber(g.distanceKm)} km` : 'Kein Pin';
+        const yearLabel = g.year !== null ? `${formatYear(g.year)} (${formatNumber(g.yearDiff)} J.)` : 'Kein Tipp';
+        const bonusTag = g.bonusScore > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-400/25 text-amber-200 text-[10px]">⚡ +${g.bonusScore}</span>` : '';
+
+        return `
+          <div class="liquid-glass-subtle rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-full border border-white/70" style="background:${g.playerColor}"></span>
+                <div>
+                  <div class="text-sm font-bold">${escapeHtml(g.playerName)}${bonusTag}</div>
+                  <div class="text-[11px] text-slate-300/80 tabular-nums">Gesamt: <strong class="text-amber-100">${formatNumber(pRef ? pRef.totalScore : g.totalScore)}</strong> Pkt.</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="text-xl font-extrabold text-amber-200 tabular-nums">+${formatNumber(g.totalScore)}</div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span>Ort · <strong>${distLabel}</strong></span>
+                <span class="text-sky-200 font-bold tabular-nums">${formatNumber(g.locScore)} / 5.000</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-slate-950/60 overflow-hidden"><div class="h-full bg-gradient-to-r from-sky-500 to-cyan-300" style="width:${locPct}%"></div></div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span>Zeit · <strong>${yearLabel}</strong></span>
+                <span class="text-amber-200 font-bold tabular-nums">${formatNumber(g.timeScore)} / 5.000</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-slate-950/60 overflow-hidden"><div class="h-full bg-gradient-to-r from-amber-500 to-yellow-200" style="width:${timePct}%"></div></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('resolution-overlay').classList.remove('hidden');
+      SoundFX.scoreReveal(sorted[0] ? sorted[0].totalScore : 0);
+      if (mp.active) broadcastMpState();
+
+      setTimeout(() => renderResolutionMap(result), 80);
+    }
+
+    function renderResolutionMap(result) {
+      const round = result.round;
+      if (!maps.resolution.instance) {
+        maps.resolution.instance = L.map('resolution-map', { center: [round.lat, round.lng], zoom: 5, minZoom: 2, maxZoom: 15 });
+        applyTileLayer('resolution', 'satellite');
+        maps.resolution.layerGroup = L.layerGroup().addTo(maps.resolution.instance);
+      } else {
+        maps.resolution.layerGroup.clearLayers();
+      }
+      const map = maps.resolution.instance;
+      const group = maps.resolution.layerGroup;
+      const bounds = L.latLngBounds([[round.lat, round.lng]]);
+
+      L.marker([round.lat, round.lng], { icon: createTargetPinIcon(), zIndexOffset: 500 })
+        .bindPopup(`<strong>${escapeHtml(round.title)}</strong><br/>${escapeHtml(round.locationName)}`)
+        .addTo(group);
+
+      result.guesses.forEach((g) => {
+        if (!g.hasPin || g.lat === null || g.lng === null) return;
+        bounds.extend([g.lat, g.lng]);
+        L.polyline([[g.lat, g.lng], [round.lat, round.lng]], { color: g.playerColor, weight: 3, opacity: 0.9, dashArray: '8, 8' }).addTo(group);
+        L.marker([g.lat, g.lng], { icon: createGuessPinIcon(g.playerColor, g.playerName) })
+          .bindPopup(`<strong>${escapeHtml(g.playerName)}</strong><br/>${formatNumber(g.distanceKm)} km · ${formatNumber(g.totalScore)} Pkt.`)
+          .addTo(group);
+      });
+
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [55, 55], maxZoom: 7 });
+    }
+
+    function proceedAfterResolution() {
+      SoundFX.click();
+      document.getElementById('resolution-overlay').classList.add('hidden');
+      if (state.currentRoundIndex < state.sessionRounds.length - 1) loadRound(state.currentRoundIndex + 1);
+      else openSummaryDashboard();
+    }
+
+    function openSummaryDashboard() {
+      stopTurnTimer();
+      destroyPanoramaViewer();
+      activate2DFallback(buildArtwork());
+      state.phase = 'summary';
+
+      const maxTotal = state.sessionRounds.length * 10000;
+      const heroEl = document.getElementById('summary-hero');
+
+      if (state.mode === 'solo') {
+        const p = state.activePlayers[0];
+        heroEl.innerHTML = `
+          <div class="liquid-glass-subtle rounded-2xl p-6 text-center">
+            <div class="text-xs uppercase tracking-widest text-amber-200 font-bold mb-1">Endergebnis</div>
+            <div class="text-4xl sm:text-5xl font-extrabold text-amber-200 tabular-nums">${formatNumber(p.totalScore)} <span class="text-xl text-slate-300">/ ${formatNumber(maxTotal)}</span></div>
+          </div>
+        `;
+      } else {
+        const ranked = [...state.activePlayers].sort((a, b) => b.totalScore - a.totalScore);
+        const podiumOrder = [ranked[1], ranked[0], ranked[2]].filter(Boolean);
+        const heights = { 0: 'h-32', 1: 'h-24', 2: 'h-20' };
+        const medals = { 0: '🥇 1. Platz', 1: '🥈 2. Platz', 2: '🥉 3. Platz' };
+
+        heroEl.innerHTML = `
+          <div class="liquid-glass-subtle rounded-2xl p-5">
+            <div class="text-center mb-4">
+              <span class="text-xs uppercase tracking-widest text-amber-200 font-semibold">Siegerpodest</span>
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-amber-100 mt-0.5">${escapeHtml(ranked[0].name)} gewinnt!</h3>
+            </div>
+            <div class="flex items-end justify-center gap-3 sm:gap-5 max-w-2xl mx-auto pt-3">
+              ${podiumOrder.map((t) => {
+                const rIdx = ranked.indexOf(t);
+                return `
+                  <div class="flex-1 flex flex-col items-center">
+                    <div class="text-center mb-2">
+                      <div class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${t.color}"></span>
+                        <span>${escapeHtml(t.name)}</span>
+                      </div>
+                      <div class="text-base sm:text-lg font-extrabold text-amber-200 tabular-nums">${formatNumber(t.totalScore)}</div>
+                    </div>
+                    <div class="w-full ${heights[rIdx]} rounded-t-2xl border border-white/25 flex items-center justify-center font-bold text-sm"
+                         style="background:linear-gradient(180deg, ${t.color}66 0%, rgba(15,23,42,0.75) 100%)">${medals[rIdx]}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ${ranked.slice(3).map((t, i) => `
+              <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between max-w-md mx-auto text-xs sm:text-sm">
+                <span class="flex items-center gap-2"><span class="text-slate-300 font-bold">${i + 4}. Platz</span><span class="w-2.5 h-2.5 rounded-full" style="background:${t.color}"></span><span>${escapeHtml(t.name)}</span></span>
+                <span class="font-bold text-amber-200 tabular-nums">${formatNumber(t.totalScore)} Pkt.</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      const thead = document.getElementById('summary-table-head');
+      const tbody = document.getElementById('summary-table-body');
+      thead.innerHTML = `<tr><th class="py-2 pr-3">#</th><th class="py-2 pr-3">Szene</th>${state.activePlayers.map((p) => `<th class="py-2 px-2 text-right">${escapeHtml(p.name)}</th>`).join('')}</tr>`;
+      tbody.innerHTML = state.roundResults.map((res, idx) => `
+        <tr>
+          <td class="py-2 pr-3 font-bold text-amber-200">${idx + 1}</td>
+          <td class="py-2 pr-3"><div class="font-semibold">${escapeHtml(res.round.title)}</div><div class="text-[11px] text-slate-300">${escapeHtml(res.round.locationName)} · ${formatYear(res.round.year)}</div></td>
+          ${state.activePlayers.map((p) => {
+            const g = res.guesses.find((x) => x.playerId === p.id);
+            return `<td class="py-2 px-2 text-right font-bold text-amber-200 tabular-nums">${g ? formatNumber(g.totalScore) : '0'}</td>`;
+          }).join('')}
+        </tr>
+      `).join('');
+
+      document.getElementById('summary-overlay').classList.remove('hidden');
+      SoundFX.summaryFanfare();
+      if (mp.active) broadcastMpState();
+      setTimeout(renderSummaryMap, 90);
+    }
+
+    function renderSummaryMap() {
+      if (!maps.summary.instance) {
+        maps.summary.instance = L.map('summary-map', { center: DEFAULT_MAP_CENTER, zoom: DEFAULT_MAP_ZOOM, minZoom: 2, maxZoom: 15 });
+        applyTileLayer('summary', 'satellite');
+        maps.summary.layerGroup = L.layerGroup().addTo(maps.summary.instance);
+      } else {
+        maps.summary.layerGroup.clearLayers();
+      }
+      const map = maps.summary.instance;
+      const group = maps.summary.layerGroup;
+      const bounds = L.latLngBounds([]);
+
+      state.roundResults.forEach((res, idx) => {
+        const r = res.round;
+        bounds.extend([r.lat, r.lng]);
+        L.marker([r.lat, r.lng], { icon: createTargetPinIcon(String(idx + 1)), zIndexOffset: 500 })
+          .bindPopup(`<strong>#${idx + 1} ${escapeHtml(r.title)}</strong><br/>${escapeHtml(r.locationName)} (${formatYear(r.year)})`)
+          .addTo(group);
+        res.guesses.forEach((g) => {
+          if (!g.hasPin || g.lat === null) return;
+          bounds.extend([g.lat, g.lng]);
+          L.polyline([[g.lat, g.lng], [r.lat, r.lng]], { color: g.playerColor, weight: 2, opacity: 0.7, dashArray: '5, 6' }).addTo(group);
+          L.marker([g.lat, g.lng], { icon: createGuessPinIcon(g.playerColor) })
+            .bindPopup(`<strong>${escapeHtml(g.playerName)}</strong>: ${formatNumber(g.totalScore)} Pkt.`)
+            .addTo(group);
+        });
+      });
+
+      map.invalidateSize();
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [45, 45], maxZoom: 6 });
+    }
+
+    function restartSameSettings() { startGame(); }
+
+    function returnToStartMenu() {
+      stopTurnTimer();
+      destroyPanoramaViewer();
+      state.phase = 'start';
+      toggleHideUI(false);
+      ['summary-overlay', 'resolution-overlay', 'handoff-overlay', 'top-hud', 'timeline-shell', 'mini-map-shell', 'qr-beamer-dock'].forEach((id) => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById('start-screen').classList.remove('hidden');
+      activate2DFallback(buildArtwork());
+      if (mp.active) broadcastMpState();
+    }
+
+    function openStartMenuConfirm() { SoundFX.click(); returnToStartMenu(); }
+
+    /* ==========================================================================
+       11. QR-MEHRSPIELER-HOST (PEERJS)
+       ========================================================================== */
+    const mp = {
+      active: false,
+      roomCode: '',
+      peer: null,
+      allConns: new Map(), // peerId -> conn
+      players: new Map(),  // peerId -> { conn, name, teamIdx }
+      roundSubmissions: new Map(), // teamIdx -> { lat, lng, year, byName }
+      roundDrafts: new Map()       // teamIdx -> { lat, lng, year }
+    };
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getJoinUrl(code) {
+      return `${window.location.href.split('?')[0].split('#')[0]}?join=${encodeURIComponent(code)}`;
+    }
+
+    function copyJoinLink() {
+      if (!mp.roomCode) return;
+      copyTextToClipboard(getJoinUrl(mp.roomCode), 'Beitritts-Link kopiert!');
+    }
+
+    function openQrLobbyModal(showModal = true) {
+      if (!mp.active) startMultiplayerHost();
+      if (showModal) {
+        document.getElementById('qr-lobby-modal').classList.remove('hidden');
+        updateQrLobbyUI();
+      }
+    }
+
+    function closeQrLobbyModal() {
+      document.getElementById('qr-lobby-modal').classList.add('hidden');
+    }
+
+    /**
+     * Erkennt geschützte Vorschau-/Sandbox-iFrames (z. B. Canvas),
+     * in denen ausgehende WebSockets (PeerJS) per Sicherheitsrichtlinie blockiert sind.
+     * Auf GitHub Pages oder localhost liefert diese Prüfung false.
+     */
+    function isRestrictedPreviewEnv() {
+      try {
+        const proto = window.location.protocol;
+        const host = window.location.hostname || '';
+        if (proto === 'about:' || proto === 'blob:' || proto === 'data:' || window.location.origin === 'null') return true;
+        if (!host || host.includes('usercontent.goog') || host.includes('googleusercontent.com')) return true;
+        if (window.self !== window.top) {
+          try { void window.top.location.href; } catch (e) { return true; }
+        }
+      } catch (e) {
+        return true;
+      }
+      return false;
+    }
+
+    function startMultiplayerHost() {
+      if (mp.peer) { try { mp.peer.destroy(); } catch (e) {} mp.peer = null; }
+
+      mp.roomCode = generateRoomCode();
+      const peerId = `bww-host-${mp.roomCode}`;
+      const joinUrl = getJoinUrl(mp.roomCode);
+
+      [
+        { el: document.getElementById('qr-code-container'), size: 196 },
+        { el: document.getElementById('start-qr-code-container'), size: 164 }
+      ].forEach(({ el, size }) => {
+        if (!el) return;
+        el.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(el, { text: joinUrl, width: size, height: size, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          el.innerHTML = `<div class="text-xs text-slate-900 break-all p-2">${escapeHtml(joinUrl)}</div>`;
+        }
+      });
+
+      document.getElementById('start-qr-room-code').textContent = mp.roomCode;
+      document.getElementById('qr-room-code-big').textContent = mp.roomCode;
+      document.getElementById('hud-qr-code-pill').textContent = mp.roomCode;
+
+      // In der Canvas-Vorschau sind WebSockets blockiert -> keinen PeerJS-Socket öffnen
+      if (isRestrictedPreviewEnv()) {
+        const pill = document.getElementById('start-qr-conn-pill');
+        if (pill) {
+          pill.textContent = '🔒 Vorschau (GitHub bereit)';
+          pill.className = 'text-[11px] font-semibold text-amber-200';
+        }
+        const statusEl = document.getElementById('qr-conn-status');
+        if (statusEl) {
+          statusEl.textContent = 'ℹ️ Live-QR-Verbindung ist in dieser Vorschau deaktiviert – auf GitHub Pages verbindet sie sich automatisch.';
+        }
+        updateQrLobbyUI();
+        return;
+      }
+
+      if (typeof Peer === 'undefined') {
+        const el = document.getElementById('start-qr-conn-pill');
+        if (el) el.textContent = '⚠️ Offline';
+        return;
+      }
+
+      document.getElementById('start-qr-conn-pill').textContent = '⏳ Verbinde...';
+
+      try {
+        mp.peer = new Peer(peerId);
+      } catch (err) {
+        const pill = document.getElementById('start-qr-conn-pill');
+        if (pill) pill.textContent = '🔒 Blockiert';
+        const statusEl = document.getElementById('qr-conn-status');
+        if (statusEl) statusEl.textContent = 'WebSocket-Verbindung wurde vom Browser blockiert.';
+        return;
+      }
+
+      mp.peer.on('open', () => {
+// ... existing code ... -->
+      const waitPeer = setInterval(() => {
+        if (typeof Peer === 'undefined') return;
+        clearInterval(waitPeer);
+
+        if (isRestrictedPreviewEnv()) {
+          showToast('Live-Verbindung ist in der Vorschau blockiert – bitte über GitHub Pages öffnen.', 'warn');
+          return;
+        }
+
+        let peer;
+        try {
+          peer = new Peer();
+        } catch (err) {
+          showToast('WebSocket-Verbindung wurde blockiert.', 'warn');
+          return;
+        }
+
+        peer.on('open', () => {
+// ... existing code ... -->
