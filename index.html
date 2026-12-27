@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spieleabend – Übersicht</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0E0F12;
+            --surface: rgba(24, 26, 32, 0.78);
+            --surface-hover: rgba(28, 31, 39, 0.92);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --text-primary: #F4F6FA;
+            --text-secondary: #A1A7B3;
+            --text-muted: #767D8C;
+            --radius-card: 22px;
+            --transition: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            min-height: 100%;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 3vw, 2.5rem);
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(ellipse 70% 45% at 50% -10%, rgba(129, 140, 248, 0.11), transparent 70%),
+                radial-gradient(ellipse 45% 35% at 85% 100%, rgba(56, 189, 248, 0.05), transparent 70%);
+        }
+
+        /* Feines Noise-Overlay für Tiefe */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(2rem, 3.5vw, 3rem);
+        }
+
+        /* Header */
+        .page-header {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .edition-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.03);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #C7CEDB;
+        }
+
+        .edition-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #818CF8;
+            box-shadow: 0 0 10px rgba(129, 140, 248, 0.85);
+        }
+
+        .page-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(2.1rem, 4.2vw, 3.25rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: var(--text-primary);
+        }
+
+        .page-subtitle {
+            font-size: clamp(0.98rem, 1.5vw, 1.125rem);
+            color: var(--text-secondary);
+            font-weight: 400;
+            max-width: 48ch;
+        }
+
+        /* Bento Grid */
+        .bento-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (min-width: 640px) {
+            .bento-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .game-card--feature {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (min-width: 980px) {
+            .bento-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            .game-card--feature {
+                grid-column: 1 / -1;
+            }
+        }
+
+        /* Game Cards */
+        .game-card {
+            --accent: #818CF8;
+            --accent-rgb: 129, 140, 248;
+
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 1.5rem;
+            min-height: 215px;
+            padding: 1.75rem;
+            border-radius: var(--radius-card);
+            background: var(--surface);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-subtle);
+            text-decoration: none;
+            color: inherit;
+            overflow: hidden;
+            transition:
+                transform var(--transition),
+                border-color var(--transition),
+                background-color var(--transition),
+                box-shadow var(--transition);
+            box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Subtiler Hintergrund-Glow je Akzentfarbe */
+        .game-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                circle at 12% 12%,
+                rgba(var(--accent-rgb), 0.11) 0%,
+                rgba(var(--accent-rgb), 0.03) 42%,
+                transparent 75%
+            );
+            opacity: 0.75;
+            transition: opacity var(--transition);
+            pointer-events: none;
+        }
+
+        .game-card:hover,
+        .game-card:focus-visible {
+            transform: translateY(-4px);
+            background: var(--surface-hover);
+            border-color: rgba(var(--accent-rgb), 0.55);
+            box-shadow:
+                0 20px 40px -16px rgba(0, 0, 0, 0.75),
+                0 0 0 1px rgba(var(--accent-rgb), 0.2),
+                0 0 36px -10px rgba(var(--accent-rgb), 0.28);
+            outline: none;
+        }
+
+        .game-card:hover::before,
+        .game-card:focus-visible::before {
+            opacity: 1;
+        }
+
+        .game-card:active {
+            transform: translateY(-1px) scale(0.995);
+        }
+
+        /* Individuelle Spiel-Akzente */
+        .accent-indigo  { --accent: #818CF8; --accent-rgb: 129, 140, 248; }
+        .accent-rose    { --accent: #FB7185; --accent-rgb: 251, 113, 133; }
+        .accent-cyan    { --accent: #22D3EE; --accent-rgb: 34, 211, 238; }
+        .accent-purple  { --accent: #C084FC; --accent-rgb: 192, 132, 252; }
+        .accent-amber   { --accent: #FBBF24; --accent-rgb: 251, 191, 36; }
+        .accent-emerald { --accent: #34D399; --accent-rgb: 52, 211, 153; }
+        .accent-sky     { --accent: #38BDF8; --accent-rgb: 56, 189, 248; }
+
+        .card-top {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        .icon-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(var(--accent-rgb), 0.12);
+            border: 1px solid rgba(var(--accent-rgb), 0.24);
+            color: var(--accent);
+            transition: transform var(--transition), background-color var(--transition), border-color var(--transition);
+        }
+
+        .icon-badge svg {
+            width: 24px;
+            height: 24px;
+            stroke-width: 1.75;
+        }
+
+        .game-card:hover .icon-badge,
+        .game-card:focus-visible .icon-badge {
+            transform: scale(1.07);
+            background: rgba(var(--accent-rgb), 0.18);
+            border-color: rgba(var(--accent-rgb), 0.45);
+        }
+
+        .card-text {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .card-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.375rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            line-height: 1.25;
+        }
+
+        .card-desc {
+            font-size: 0.94rem;
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        .card-footer {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding-top: 0.25rem;
+        }
+
+        .meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #C7CEDB;
+            letter-spacing: 0.01em;
+        }
+
+        .meta-chip::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0.9;
+        }
+
+        .launch-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: color var(--transition), transform var(--transition);
+        }
+
+        .launch-indicator .arrow {
+            display: inline-flex;
+            transition: transform var(--transition);
+        }
+
+        .game-card:hover .launch-indicator,
+        .game-card:focus-visible .launch-indicator {
+            color: var(--accent);
+        }
+
+        .game-card:hover .launch-indicator .arrow,
+        .game-card:focus-visible .launch-indicator .arrow {
+            transform: translateX(4px);
+        }
+
+        /* Feature-Karte (7. Karte über volle Breite auf Tablet/Desktop) */
+        .game-card--feature {
+            min-height: 150px;
+        }
+
+        @media (min-width: 640px) {
+            .game-card--feature {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                padding: 1.85rem 2.15rem;
+            }
+
+            .game-card--feature .card-top {
+                flex-direction: row;
+                align-items: center;
+                gap: 1.4rem;
+            }
+
+            .game-card--feature .icon-badge {
+                width: 56px;
+                height: 56px;
+                border-radius: 16px;
+                flex-shrink: 0;
+            }
+
+            .game-card--feature .icon-badge svg {
+                width: 28px;
+                height: 28px;
+            }
+
+            .game-card--feature .card-title {
+                font-size: 1.5rem;
+            }
+
+            .game-card--feature .card-footer {
+                flex-shrink: 0;
+                gap: 1.25rem;
+                padding-top: 0;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <header class="page-header">
+            <div class="edition-badge">
+                <span class="edition-dot" aria-hidden="true"></span>
+                <span>Leinwand Edition</span>
+            </div>
+            <h1 class="page-title">Kevens Spielesammlung</h1>
+            <p class="page-subtitle">Wähle ein Spiel für den Beamer oder das Tablet</p>
+        </header>
+
+        <section class="bento-grid" aria-label="Verfügbare Spiele">
+            <!-- 1. Quiz-Board -->
+            <a href="./quizboard/" class="game-card accent-indigo">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <circle cx="12" cy="12" r="5"/>
+                            <circle cx="12" cy="12" r="1.5"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">Quiz-Board</h2>
+                        <p class="card-desc">5×5 Kategorien-Quiz mit QR-Handy-Buzzer</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">QR-Handy</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+
+            <!-- 2. Codenames -->
+            <a href="./codenames/" class="game-card accent-rose">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">Codenames</h2>
+                        <p class="card-desc">Wort-Assoziationen für 2 Teams</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">2 Teams</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+
+            <!-- 3. Wavelength -->
+            <a href="./wavelength/" class="game-card accent-cyan">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+                            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+                            <circle cx="12" cy="12" r="2"/>
+                            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+                            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">Wavelength</h2>
+                        <p class="card-desc">Skalen-Raten mit normalen &amp; christlichen Themen</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">2–6 Teams</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+
+            <!-- 4. Montagsmaler -->
+            <a href="./montagsmaler/" class="game-card accent-purple">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                            <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+                            <path d="M2 2l7.586 7.586"/>
+                            <circle cx="11" cy="11" r="2"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">Montagsmaler</h2>
+                        <p class="card-desc">Chaos-Edition mit Sabotage-Rad &amp; 600 Wörtern</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">2–6 Teams</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+
+            <!-- 5. Hochpokern -->
+            <a href="./hochpokern/" class="game-card accent-amber">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="3" width="12" height="16" rx="2"/>
+                            <path d="M16 7h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-1"/>
+                            <path d="M10 9.5 11.5 11 10 12.5 8.5 11 10 9.5z"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">Hochpokern</h2>
+                        <p class="card-desc">Risiko-Wortspiel im Liquid-Glass-Design</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">2–6 Teams</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+
+            <!-- 6. WORTLE Party -->
+            <a href="./wortle/" class="game-card accent-emerald">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">WORTLE Party</h2>
+                        <p class="card-desc">Wörter raten für 2–6 Teams am Beamer &amp; per QR-Code am Handy</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">2–6 Teams · QR</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+
+            <!-- 7. Biblisches When-Where (Full-Width Feature Card) -->
+            <a href="./when-where/" class="game-card game-card--feature accent-sky">
+                <div class="card-top">
+                    <div class="icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+                        </svg>
+                    </div>
+                    <div class="card-text">
+                        <h2 class="card-title">Biblisches When-Where</h2>
+                        <p class="card-desc">360°-Panoramen in Zeit &amp; Ort verorten – mit QR-Handys</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <span class="meta-chip">360° · QR-Handy</span>
+                    <span class="launch-indicator">
+                        <span>Starten</span>
+                        <span class="arrow" aria-hidden="true">→</span>
+                    </span>
+                </div>
+            </a>
+        </section>
+    </main>
+</body>
+</html>
