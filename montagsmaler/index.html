@@ -1,0 +1,4591 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Montagsmaler – Chaos-Edition</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET (Beamer-tauglicher Dark-Mode)
+       ========================================================================== */
+    :root {
+      --bg-dark: #090d16;
+      --bg-panel: rgba(20, 26, 43, 0.88);
+      --bg-panel-solid: #141a2b;
+      --bg-panel-light: #1e2740;
+      --border-subtle: rgba(255, 255, 255, 0.13);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+
+      /* Akzentfarben */
+      --accent-primary: #38bdf8;
+      --accent-secondary: #c084fc;
+      --accent-success: #22c55e;
+      --accent-danger: #ef4444;
+      --accent-warning: #f59e0b;
+
+      /* Kategoriefarben */
+      --cat-easy: #10b981;
+      --cat-medium: #f59e0b;
+      --cat-hard: #f43f5e;
+
+      /* Teamfarben */
+      --team-0: #ff4757;
+      --team-1: #1e90ff;
+      --team-2: #2ed573;
+      --team-3: #ffa502;
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top center, #18223d 0%, var(--bg-dark) 72%);
+      color: var(--text-main);
+      font-family: var(--font-stack);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    /* ==========================================================================
+       DAUERHAFTE PUNKTEÜBERSICHT (GLOBALER HEADER)
+       ========================================================================== */
+    .global-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      width: 100%;
+      min-height: 58px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(12, 17, 30, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      box-shadow: 0 6px 26px rgba(0, 0, 0, 0.48);
+    }
+
+    .global-scores {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .score-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 39, 64, 0.88);
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-left: 5px solid var(--team-color, #fff);
+      border-radius: 12px;
+      padding: 5px 12px;
+      transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .score-pill.is-active {
+      background: rgba(41, 53, 88, 0.98);
+      border-color: var(--team-color, #38bdf8);
+      box-shadow: 0 0 20px color-mix(in srgb, var(--team-color, #38bdf8) 55%, transparent);
+    }
+
+    .score-pill-name {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text-main);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .score-pill-turn {
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--team-color, #38bdf8);
+      color: #090d16;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .score-pill-crown {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .score-pill-points {
+      font-size: 1.28rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #fde047;
+      margin-left: 4px;
+    }
+
+    /* Animierte +1 / +2 / +3 Punkte-Rückmeldung */
+    .score-delta-float {
+      position: absolute;
+      top: -6px;
+      right: 6px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #4ade80;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      animation: floatDelta 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatDelta {
+      0% { opacity: 0; transform: translateY(8px) scale(0.7); }
+      20% { opacity: 1; transform: translateY(-6px) scale(1.2); }
+      100% { opacity: 0; transform: translateY(-30px) scale(1); }
+    }
+
+    @keyframes scorePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.16); box-shadow: 0 0 28px rgba(253, 224, 71, 0.85); }
+      100% { transform: scale(1); }
+    }
+
+    .score-pill.score-pop {
+      animation: scorePop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30, 39, 64, 0.92);
+      border: 2px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .header-btn:hover {
+      border-color: var(--accent-primary);
+      transform: translateY(-1px);
+    }
+
+    .header-btn:active {
+      transform: scale(0.96);
+    }
+
+    #mute-btn.muted {
+      border-color: var(--accent-danger);
+      color: #fca5a5;
+    }
+
+    /* ==========================================================================
+       ALLGEMEINE SCREEN-STRUKTUR & KOMPONENTEN
+       ========================================================================== */
+    .screen {
+      display: none;
+      flex: 1;
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.28s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 26px 32px;
+      width: 100%;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52);
+    }
+
+    .title-glow {
+      font-size: clamp(2rem, 4.6vw, 3.4rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      text-align: center;
+      background: linear-gradient(135deg, #38bdf8 0%, #c084fc 50%, #fb7185 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: clamp(0.95rem, 1.9vw, 1.2rem);
+      margin-bottom: 22px;
+    }
+
+    /* Kategorie-Badges */
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 1rem;
+      border: 2px solid currentColor;
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    .cat-badge.easy {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--cat-easy);
+    }
+
+    .cat-badge.medium {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--cat-medium);
+    }
+
+    .cat-badge.hard {
+      color: #fb7185;
+      background: rgba(244, 63, 94, 0.16);
+      border-color: var(--cat-hard);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-family: inherit;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+      color: #fff;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 10px 28px rgba(14, 165, 233, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+    }
+    .btn-success:hover:not(:disabled) {
+      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);
+    }
+    .btn-danger:hover:not(:disabled) {
+      box-shadow: 0 10px 28px rgba(239, 68, 68, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background: var(--bg-panel-light);
+      border: 2px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+      background: #273252;
+    }
+
+    .btn-lg {
+      padding: 17px 34px;
+      font-size: clamp(1.12rem, 2.2vw, 1.38rem);
+      border-radius: 18px;
+    }
+
+    /* ==========================================================================
+       PHASE 1: STARTBILDSCHIRM (SETUP)
+       ========================================================================== */
+    #screen-setup .card {
+      max-width: 960px;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .setup-section h2 {
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .team-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .team-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-panel-light);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border-left: 6px solid var(--team-color, #fff);
+    }
+
+    .team-row input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 1.08rem;
+      font-weight: 700;
+      outline: none;
+      padding: 5px 4px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .team-row input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .team-remove-btn {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .team-remove-btn:hover {
+      background: rgba(239, 68, 68, 0.4);
+    }
+
+    .option-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .option-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .seg-btn {
+      background: var(--bg-panel-light);
+      border: 2px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 12px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .seg-btn small {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .seg-btn.selected {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-primary);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+    }
+
+    .custom-cat-select {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .custom-cat-btn {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-panel-light);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .custom-cat-btn.selected[data-cat="easy"] {
+      border-color: var(--cat-easy);
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+    }
+
+    .custom-cat-btn.selected[data-cat="medium"] {
+      border-color: var(--cat-medium);
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+    }
+
+    .custom-cat-btn.selected[data-cat="hard"] {
+      border-color: var(--cat-hard);
+      background: rgba(244, 63, 94, 0.2);
+      color: #fb7185;
+    }
+
+    #custom-words-input {
+      width: 100%;
+      background: var(--bg-panel-light);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #custom-words-input:focus {
+      border-color: var(--accent-primary);
+    }
+
+    .custom-input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .custom-words-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+
+    .custom-word-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .custom-word-chip button {
+      background: none;
+      border: none;
+      color: #fca5a5;
+      font-weight: 900;
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .word-stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(10, 14, 26, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      margin-bottom: 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .stat-chip {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* ==========================================================================
+       PHASE 2: KATEGORIE-PHASE (FREIE WAHL ODER KATEGORIE-RAD)
+       ========================================================================== */
+    #screen-category .card {
+      max-width: 1040px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .round-pill {
+      background: var(--bg-panel-light);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .team-turn-banner {
+      font-size: clamp(1.8rem, 4vw, 2.9rem);
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .category-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .category-card {
+      background: var(--bg-panel-light);
+      border: 3px solid var(--cat-color, #fff);
+      border-radius: var(--radius-lg);
+      padding: 26px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    .category-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 14px 36px color-mix(in srgb, var(--cat-color) 40%, transparent);
+      background: color-mix(in srgb, var(--cat-color) 16%, #1e2740);
+    }
+
+    .category-card:active {
+      transform: scale(0.97);
+    }
+
+    .category-card-icon {
+      font-size: 3.1rem;
+      line-height: 1;
+    }
+
+    .category-card-title {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--cat-color);
+    }
+
+    .category-card-points {
+      font-size: 1.3rem;
+      font-weight: 900;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 6px 18px;
+      border-radius: 999px;
+      color: #fde047;
+    }
+
+    .category-card-desc {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .category-card-remaining {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       PHASE 3: BEGRIFF-PHASE (BEAMER-SCHUTZ)
+       ========================================================================== */
+    #screen-word .card {
+      max-width: 780px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .beamer-warning {
+      background: rgba(245, 158, 11, 0.15);
+      border: 2px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      padding: 12px 22px;
+      border-radius: var(--radius-md);
+      font-size: clamp(1rem, 2vw, 1.28rem);
+      font-weight: 700;
+    }
+
+    .secret-word-box {
+      width: 100%;
+      min-height: 120px;
+      background: #0b0f1c;
+      border: 3px dashed rgba(255, 255, 255, 0.22);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: all 0.15s ease;
+    }
+
+    .secret-word-box.revealed {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(192, 132, 252, 0.2));
+      border-style: solid;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.3);
+    }
+
+    #secret-word-display {
+      font-size: clamp(1.8rem, 4.5vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .secret-word-box.revealed #secret-word-display {
+      color: #ffffff;
+    }
+
+    #hold-reveal-btn {
+      width: 100%;
+      max-width: 480px;
+      padding: 20px 26px;
+      font-size: clamp(1.1rem, 2.1vw, 1.32rem);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      box-shadow: 0 10px 28px rgba(124, 58, 237, 0.4);
+    }
+
+    #hold-reveal-btn.holding {
+      transform: scale(0.97);
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      box-shadow: 0 0 32px rgba(6, 182, 212, 0.6);
+    }
+
+    .word-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       GLÜCKSRÄDER (KATEGORIE-RAD & CHAOS-RAD)
+       ========================================================================== */
+    .wheel-layout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      width: 100%;
+      max-width: 1120px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wheel-pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 38px solid #fbbf24;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6));
+      z-index: 10;
+      transform-origin: 50% 6px;
+      transition: transform 0.06s ease-out;
+    }
+
+    .wheel-pointer.tick {
+      transform: translateX(-50%) rotate(-18deg);
+    }
+
+    .wheel-canvas {
+      width: min(80vw, 430px);
+      height: min(80vw, 430px);
+      cursor: pointer;
+      touch-action: none;
+      filter: drop-shadow(0 16px 36px rgba(0, 0, 0, 0.6));
+    }
+
+    .wheel-info-panel {
+      flex: 1;
+      min-width: 290px;
+      max-width: 470px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .mode-result-icon {
+      font-size: 3.8rem;
+      line-height: 1;
+    }
+
+    .mode-result-title {
+      font-size: clamp(1.55rem, 3vw, 2.25rem);
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .mode-result-desc {
+      font-size: 1.1rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .mode-warning-box {
+      background: rgba(239, 68, 68, 0.18);
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      font-size: 1.02rem;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       PHASE 5: ZEICHEN-PHASE (HTML5 CANVAS)
+       ========================================================================== */
+    #screen-draw {
+      padding: 10px 16px;
+      justify-content: flex-start;
+      height: calc(100dvh - 58px);
+      max-width: 1440px;
+      gap: 10px;
+    }
+
+    .draw-header {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 16px;
+    }
+
+    .draw-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .draw-team-badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: clamp(1.05rem, 2vw, 1.4rem);
+      font-weight: 900;
+    }
+
+    .team-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      box-shadow: 0 0 12px currentColor;
+    }
+
+    .timer-display {
+      font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      background: #0b0f1c;
+      padding: 5px 20px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-subtle);
+      min-width: 118px;
+      text-align: center;
+    }
+
+    .timer-display.urgent {
+      color: #ff4757;
+      border-color: #ff4757;
+      box-shadow: 0 0 24px rgba(255, 71, 87, 0.5);
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    .sabotage-badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: linear-gradient(135deg, rgba(192, 132, 252, 0.2), rgba(56, 189, 248, 0.2));
+      border: 2px solid var(--accent-secondary);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      font-size: clamp(0.9rem, 1.7vw, 1.1rem);
+    }
+
+    .sabotage-live-status {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      color: #fde047;
+    }
+
+    .sabotage-live-status.locked {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b0f1c;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-subtle);
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    #draw-canvas {
+      background: #ffffff;
+      border-radius: 10px;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 1200 / 720;
+      width: auto;
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    #draw-canvas.locked {
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    .draw-footer {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+    }
+
+    .tools-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .color-palette {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .color-swatch.active {
+      transform: scale(1.18);
+      border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+    }
+
+    .color-swatch:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .tool-divider {
+      width: 2px;
+      height: 30px;
+      background: var(--border-subtle);
+    }
+
+    .size-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      background: var(--bg-panel-light);
+      border: 2px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+    }
+
+    .tool-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent-primary);
+      color: #fff;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      text-decoration: line-through;
+    }
+
+    .size-dot {
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .round-action-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       PHASE 6: AUSWERTUNG & SCOREBOARD
+       ========================================================================== */
+    #screen-result .card {
+      max-width: 1020px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .result-banner {
+      text-align: center;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      font-size: clamp(1.45rem, 3.1vw, 2.25rem);
+      font-weight: 900;
+    }
+
+    .result-banner.win {
+      background: rgba(34, 197, 94, 0.18);
+      border: 2px solid #22c55e;
+      color: #86efac;
+    }
+
+    .result-banner.lose {
+      background: rgba(239, 68, 68, 0.18);
+      border: 2px solid #ef4444;
+      color: #fca5a5;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .artwork-box {
+      background: #0b0f1c;
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .artwork-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .artwork-word {
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      font-weight: 900;
+      color: #fde047;
+      margin-bottom: 10px;
+    }
+
+    .artwork-img-wrap {
+      position: relative;
+      display: inline-block;
+      width: 100%;
+    }
+
+    #result-artwork-img {
+      width: 100%;
+      height: auto;
+      background: #fff;
+      border-radius: 10px;
+      display: block;
+    }
+
+    .invisible-revealed-tag {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .scoreboard-box {
+      background: var(--bg-panel-light);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .scoreboard-box h3 {
+      font-size: 1.15rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel-solid);
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      border-left: 6px solid var(--team-color, #fff);
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .score-points {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .result-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       BESTÄTIGUNGS-MODAL (KEIN window.confirm)
+       ========================================================================== */
+    #confirm-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 20px;
+    }
+
+    #confirm-modal.visible {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-panel-solid);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-card h3 {
+      font-size: 1.5rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-card p {
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      font-size: 1.05rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE ANPASSUNGEN
+       ========================================================================== */
+    @media (max-width: 860px) {
+      .setup-grid, .result-grid, .category-cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .global-header {
+        padding: 6px 10px;
+      }
+      .score-pill {
+        padding: 4px 9px;
+      }
+      .score-pill-name {
+        max-width: 90px;
+        font-size: 0.88rem;
+      }
+      .header-btn-text {
+        display: none;
+      }
+      .draw-footer {
+        justify-content: center;
+      }
+      .tool-divider {
+        display: none;
+      }
+    }
+
+    /* Erweiterte Teamfarben (bis 6 Teams) */
+    :root {
+      --team-4: #a855f7;
+      --team-5: #06b6d4;
+    }
+
+    /* ==========================================================================
+       MEHRSPIELER-MODUS (QR-LOBBY, TICKER & SMARTPHONE-CLIENT)
+       ========================================================================== */
+    .header-btn-mp {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: rgba(251, 191, 36, 0.7);
+      color: #090d16;
+      font-weight: 900;
+    }
+    .header-btn-mp.is-online {
+      background: linear-gradient(135deg, #16a34a, #10b981);
+      border-color: rgba(52, 211, 153, 0.8);
+      color: #ffffff;
+    }
+    .mp-count-pill {
+      background: rgba(0, 0, 0, 0.28);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .mp-banner-bar {
+      width: 100%;
+      max-width: 1120px;
+      margin-bottom: 12px;
+      padding: 9px 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.2), rgba(168, 85, 247, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+    .mp-banner-bar.visible {
+      display: flex;
+    }
+
+    /* Live-Tipp-Ticker im Zeichen-Screen */
+    .guess-ticker {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+      max-width: 320px;
+    }
+    .guess-bubble {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid var(--team-color, #38bdf8);
+      color: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      animation: fadeIn 0.2s ease;
+    }
+    .guess-bubble.is-hit {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      border-color: #fde047;
+      color: #ffffff;
+      font-size: 1.02rem;
+    }
+
+    /* Mehrspieler-Lobby Modal */
+    #mp-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2100;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    #mp-modal.visible {
+      display: flex;
+    }
+    .mp-modal-card {
+      background: var(--bg-panel-solid);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 780px;
+      width: 100%;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 92dvh;
+      overflow-y: auto;
+    }
+    .mp-modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mp-lobby-grid {
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 680px) {
+      .mp-lobby-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .qr-box-card {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #mp-qr-container {
+      width: 196px;
+      height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #mp-qr-container img, #mp-qr-container canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .room-code-badge {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 4px 14px;
+      border-radius: 10px;
+    }
+    .mp-teams-roster {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .mp-roster-box {
+      background: rgba(11, 15, 28, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--team-color, #38bdf8);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mp-roster-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--team-color, #fff);
+    }
+    .mp-player-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .mp-player-chip {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .mp-player-chip.is-drawer {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #090d16;
+      border-color: #fde047;
+    }
+
+    /* Toast */
+    #toast-box {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid var(--accent-primary);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      z-index: 3000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast-box.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ==========================================================================
+       SMARTPHONE CLIENT VIEW (?join=CODE)
+       ========================================================================== */
+    #client-shell {
+      display: none;
+      width: 100%;
+      max-width: 560px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 12px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #client-shell.active {
+      display: flex;
+    }
+    .client-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .client-input {
+      width: 100%;
+      background: var(--bg-panel-light);
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      color: #fff;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .client-input:focus {
+      border-color: var(--accent-primary);
+    }
+    .client-team-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .client-team-btn {
+      padding: 14px 10px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .client-team-btn.selected {
+      border-color: var(--team-color, #38bdf8);
+      background: color-mix(in srgb, var(--team-color, #38bdf8) 28%, #0f172a);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--team-color, #38bdf8) 45%, transparent);
+    }
+    .client-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    .client-canvas-wrap {
+      width: 100%;
+      background: #0b0f1c;
+      border-radius: 14px;
+      border: 2px solid var(--border-subtle);
+      padding: 6px;
+      display: flex;
+      justify-content: center;
+    }
+    #client-draw-canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1200 / 720;
+      background: #ffffff;
+      border-radius: 10px;
+      touch-action: none;
+      display: block;
+    }
+    .client-tools-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .client-secret-pill {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(192, 132, 252, 0.22));
+      border: 2px solid var(--accent-primary);
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: center;
+    }
+  </style>
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Montagsmaler" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <!-- PeerJS & QRCode für Online-Mehrspielermodus (GitHub Pages) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body>
+
+  <!-- Dauerhaft eingeblendete Punkteübersicht (Globaler Header) -->
+  <header id="global-header" class="global-header">
+    <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
+      <a href="../" class="header-btn" title="Zurück zur Spiele-Startseite" aria-label="Zurück zur Spiele-Startseite" style="text-decoration:none; flex-shrink:0;">
+        <span>🏠</span>
+        <span class="header-btn-text">Startseite</span>
+      </a>
+      <div id="global-scores" class="global-scores" aria-label="Aktueller Punktestand"></div>
+    </div>
+    <div class="header-controls">
+      <button id="mp-open-btn" type="button" class="header-btn header-btn-mp" title="Mehrspieler per QR-Code öffnen">
+        <span>📱</span>
+        <span class="header-btn-text">Mehrspieler</span>
+        <span id="mp-header-count" class="mp-count-pill" style="display:none;">0</span>
+      </button>
+      <button id="home-btn" type="button" class="header-btn" title="Zurück zum Montagsmaler-Setup" style="display: none;">
+        <span>⚙️</span>
+        <span class="header-btn-text">Setup</span>
+      </button>
+      <button id="mute-btn" type="button" class="header-btn" aria-label="Ton ein- oder ausschalten">
+        <span id="mute-icon">🔊</span>
+        <span id="mute-label" class="header-btn-text">Ton an</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       PHASE 1: STARTBILDSCHIRM (SETUP)
+       ======================================================================== -->
+  <section id="screen-setup" class="screen active">
+    <div class="card">
+      <h1 class="title-glow">Montagsmaler – Chaos-Edition</h1>
+      <p class="subtitle">600 Wörter • 3 Schwierigkeitsgrade • Kategorie- &amp; Chaos-Rad • 8 Sabotage-Modi</p>
+
+      <div id="word-stats-bar" class="word-stats-bar"></div>
+
+      <div class="setup-grid">
+        <!-- Linke Spalte: Teams & Kategorie-Modus -->
+        <div class="setup-section">
+          <h2>
+            <span>Teams (2–6)</span>
+            <button id="add-team-btn" type="button" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.88rem;">+ Team</button>
+          </h2>
+          <div id="team-list" class="team-list"></div>
+
+          <h2>Kategorie-Modus</h2>
+          <div class="option-row-2" id="cat-mode-options">
+            <button type="button" class="seg-btn selected" data-catmode="choice">
+              🎯 Freie Wahl
+              <small>Team wählt +1 / +2 / +3</small>
+            </button>
+            <button type="button" class="seg-btn" data-catmode="wheel">
+              🎡 Kategorie-Rad
+              <small>Zufällige Zuteilung</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rechte Spalte: Rundenzeit & Eigene Wörter -->
+        <div class="setup-section">
+          <h2>Rundenzeit</h2>
+          <div class="option-row-3" id="time-options">
+            <button type="button" class="seg-btn" data-time="45">45 Sek.</button>
+            <button type="button" class="seg-btn selected" data-time="60">60 Sek.</button>
+            <button type="button" class="seg-btn" data-time="90">90 Sek.</button>
+          </div>
+
+          <h2>Eigene Wörter hinzufügen (optional)</h2>
+          <div class="custom-cat-select" id="custom-cat-select">
+            <button type="button" class="custom-cat-btn selected" data-cat="easy">🟢 Einfach (+1)</button>
+            <button type="button" class="custom-cat-btn" data-cat="medium">🟡 Mittel (+2)</button>
+            <button type="button" class="custom-cat-btn" data-cat="hard">🔴 Schwer (+3)</button>
+          </div>
+          <div class="custom-input-row">
+            <input id="custom-words-input" type="text" placeholder="Begriff(e) eingeben (Komma trennt)..." spellcheck="false">
+            <button id="add-custom-word-btn" type="button" class="btn btn-secondary" style="padding: 10px 14px; font-size: 0.92rem;">+ Hinzufügen</button>
+          </div>
+          <div id="custom-words-list" class="custom-words-list"></div>
+        </div>
+      </div>
+
+      <div style="text-align: center;">
+        <button id="start-game-btn" type="button" class="btn btn-primary btn-lg">🚀 Spiel starten!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       PHASE 2: KATEGORIE-PHASE (FREIE WAHL ODER KATEGORIE-RAD)
+       ======================================================================== -->
+  <section id="screen-category" class="screen">
+    <div class="card">
+      <div id="mp-banner-cat" class="mp-banner-bar"></div>
+      <div id="cat-round-pill" class="round-pill">Runde 1</div>
+      <h2 id="cat-team-banner" class="team-turn-banner">Team Rot ist dran!</h2>
+
+      <!-- Variante A: Freie Wahl -->
+      <div id="cat-choice-view" style="width: 100%;">
+        <p style="color: var(--text-muted); font-size: 1.15rem; margin-bottom: 14px;">
+          Wählt eure Schwierigkeit für diese Runde:
+        </p>
+        <div class="category-cards-grid">
+          <button type="button" class="category-card" data-choose-cat="easy" style="--cat-color: var(--cat-easy);">
+            <span class="category-card-icon">🟢</span>
+            <span class="category-card-title">Einfach</span>
+            <span class="category-card-points">+1 Punkt</span>
+            <span class="category-card-desc">Gegenstände, Tiere, Essen &amp; klare Alltagssymbole</span>
+            <span id="rem-easy" class="category-card-remaining">Noch 200 Wörter</span>
+          </button>
+
+          <button type="button" class="category-card" data-choose-cat="medium" style="--cat-color: var(--cat-medium);">
+            <span class="category-card-icon">🟡</span>
+            <span class="category-card-title">Mittel</span>
+            <span class="category-card-points">+2 Punkte</span>
+            <span class="category-card-desc">Zusammengesetzte Wörter, Berufe, Aktivitäten &amp; Szenen</span>
+            <span id="rem-medium" class="category-card-remaining">Noch 200 Wörter</span>
+          </button>
+
+          <button type="button" class="category-card" data-choose-cat="hard" style="--cat-color: var(--cat-hard);">
+            <span class="category-card-icon">🔴</span>
+            <span class="category-card-title">Schwer</span>
+            <span class="category-card-points">+3 Punkte</span>
+            <span class="category-card-desc">Redewendungen, Abstraktes &amp; knifflige Konzepte</span>
+            <span id="rem-hard" class="category-card-remaining">Noch 200 Wörter</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Variante B: Kategorie-Rad (Zufall) -->
+      <div id="cat-wheel-view" class="wheel-layout" style="display: none;">
+        <div class="wheel-stage">
+          <div id="cat-wheel-pointer" class="wheel-pointer"></div>
+          <canvas id="cat-wheel-canvas" class="wheel-canvas" width="520" height="520"></canvas>
+        </div>
+
+        <div class="wheel-info-panel">
+          <div id="cat-wheel-icon" class="mode-result-icon">🎯</div>
+          <div id="cat-wheel-title" class="mode-result-title">Kategorie-Rad</div>
+          <p id="cat-wheel-desc" class="mode-result-desc">
+            Drehe das Rad, um auszulosen, ob ihr um +1, +2 oder +3 Punkte spielt!
+          </p>
+          <button id="spin-cat-wheel-btn" type="button" class="btn btn-warning btn-lg" style="width: 100%;">
+            🎡 Kategorie auslosen!
+          </button>
+          <button id="cat-to-word-btn" type="button" class="btn btn-primary btn-lg" style="width: 100%; display: none;">
+            ➡️ Weiter zum Begriff
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       PHASE 3: BEGRIFF-PHASE (BEAMER-SCHUTZ)
+       ======================================================================== -->
+  <section id="screen-word" class="screen">
+    <div class="card">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;">
+        <div id="word-round-pill" class="round-pill">Runde 1</div>
+        <div id="word-cat-badge" class="cat-badge easy">🟢 Einfach • +1 Punkt</div>
+      </div>
+
+      <h2 id="word-team-banner" class="team-turn-banner">Team Rot ist dran!</h2>
+      <div id="mp-banner-word" class="mp-banner-bar"></div>
+      <div id="beamer-warning" class="beamer-warning">🙈 Alle anderen bitte wegschauen!</div>
+
+      <div id="secret-word-box" class="secret-word-box">
+        <div id="secret-word-display">•••••••</div>
+      </div>
+
+      <button id="hold-reveal-btn" type="button" class="btn">
+        👁️ Begriff anzeigen (gedrückt halten / Leertaste)
+      </button>
+
+      <div class="word-actions">
+        <button id="swap-word-btn" type="button" class="btn btn-secondary">
+          🔄 Anderes Wort (1× verfügbar)
+        </button>
+        <button id="to-wheel-btn" type="button" class="btn btn-primary btn-lg">
+          🎡 Weiter zum Chaos-Rad
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       PHASE 4: DAS SABOTAGE-ZUFALLSRAD (CHAOS-RAD)
+       ======================================================================== -->
+  <section id="screen-wheel" class="screen">
+    <h2 class="title-glow" style="font-size: clamp(1.8rem, 3.6vw, 2.7rem); margin-bottom: 16px;">Das Chaos-Rad</h2>
+    <div class="wheel-layout">
+      <div class="wheel-stage">
+        <div id="wheel-pointer" class="wheel-pointer"></div>
+        <canvas id="wheel-canvas" class="wheel-canvas" width="520" height="520"></canvas>
+      </div>
+
+      <div class="wheel-info-panel">
+        <div id="mode-result-icon" class="mode-result-icon">🎲</div>
+        <div id="mode-result-title" class="mode-result-title">Bereit fürs Chaos?</div>
+        <p id="mode-result-desc" class="mode-result-desc">
+          Drehe das Rad, um den Sabotage-Modus für diese Runde auszulosen!
+        </p>
+        <div id="mode-warning-box" class="mode-warning-box" style="display: none;"></div>
+
+        <button id="spin-wheel-btn" type="button" class="btn btn-warning btn-lg" style="width: 100%;">
+          ⚡ Rad drehen!
+        </button>
+        <button id="start-round-btn" type="button" class="btn btn-success btn-lg" style="width: 100%; display: none;">
+          🎨 Runde starten!
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       PHASE 5: ZEICHEN-PHASE (HTML5 CANVAS)
+       ======================================================================== -->
+  <section id="screen-draw" class="screen">
+    <div class="draw-header">
+      <div class="draw-header-left">
+        <div class="draw-team-badge">
+          <span id="draw-team-dot" class="team-dot"></span>
+          <span id="draw-team-name">Team Rot</span>
+        </div>
+        <div id="draw-cat-badge" class="cat-badge easy" style="padding: 4px 12px; font-size: 0.9rem;">🟢 Einfach • +1 Pkt</div>
+      </div>
+
+      <div id="timer-display" class="timer-display">01:00</div>
+
+      <div class="sabotage-badge">
+        <span id="draw-mode-icon">🍀</span>
+        <span id="draw-mode-name">Normal</span>
+        <span id="draw-mode-status" class="sabotage-live-status">Keine Sabotage</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrapper">
+      <div id="guess-ticker" class="guess-ticker"></div>
+      <canvas id="draw-canvas" width="1200" height="720"></canvas>
+    </div>
+
+    <div class="draw-footer">
+      <div class="tools-group">
+        <div class="color-palette" id="color-palette">
+          <button type="button" class="color-swatch active" data-color="#111827" style="background:#111827;" title="Schwarz"></button>
+          <button type="button" class="color-swatch" data-color="#ef4444" style="background:#ef4444;" title="Rot"></button>
+          <button type="button" class="color-swatch" data-color="#2563eb" style="background:#2563eb;" title="Blau"></button>
+          <button type="button" class="color-swatch" data-color="#16a34a" style="background:#16a34a;" title="Grün"></button>
+          <button type="button" class="color-swatch" data-color="#f97316" style="background:#f97316;" title="Orange"></button>
+          <button type="button" class="color-swatch" data-color="#9333ea" style="background:#9333ea;" title="Lila"></button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <div class="size-group" id="size-group">
+          <button type="button" class="tool-btn size-btn" data-size="5" title="Klein">
+            <span class="size-dot" style="width: 7px; height: 7px;"></span>
+          </button>
+          <button type="button" class="tool-btn size-btn active" data-size="12" title="Mittel">
+            <span class="size-dot" style="width: 13px; height: 13px;"></span>
+          </button>
+          <button type="button" class="tool-btn size-btn" data-size="24" title="Groß">
+            <span class="size-dot" style="width: 20px; height: 20px;"></span>
+          </button>
+        </div>
+
+        <div class="tool-divider"></div>
+
+        <button type="button" id="eraser-btn" class="tool-btn">🧽 Radiergummi</button>
+        <button type="button" id="clear-canvas-btn" class="tool-btn">🗑️ Alles löschen</button>
+      </div>
+
+      <div class="round-action-btns">
+        <button type="button" id="guessed-btn" class="btn btn-success">✅ Erraten! (+1 Punkt)</button>
+        <button type="button" id="skip-btn" class="btn btn-danger">⏭️ Aufgeben / Überspringen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       PHASE 6: AUSWERTUNG & SCOREBOARD
+       ======================================================================== -->
+  <section id="screen-result" class="screen">
+    <div class="card">
+      <div id="result-banner" class="result-banner win">🎉 Erraten! +1 Punkt für Team Rot</div>
+
+      <div class="result-grid">
+        <div class="artwork-box">
+          <div class="artwork-meta">
+            <span style="color: var(--text-muted); font-size: 0.95rem;">Gesuchter Begriff:</span>
+            <span id="result-cat-badge" class="cat-badge easy" style="padding: 3px 11px; font-size: 0.85rem;">🟢 Einfach • +1 Pkt</span>
+          </div>
+          <div id="result-word-display" class="artwork-word">Begriff</div>
+          <div class="artwork-img-wrap">
+            <img id="result-artwork-img" alt="Gezeichnetes Kunstwerk">
+            <span id="invisible-revealed-tag" class="invisible-revealed-tag" style="display: none;">✨ Unsichtbare Tinte sichtbar gemacht</span>
+          </div>
+        </div>
+
+        <div class="scoreboard-box">
+          <h3>🏆 Punktestand</h3>
+          <div id="scoreboard-list"></div>
+        </div>
+      </div>
+
+      <div class="result-footer">
+        <button id="undo-point-btn" type="button" class="btn btn-secondary" style="display:none;">↩ Punkt rückgängig</button>
+        <button id="next-round-btn" type="button" class="btn btn-primary btn-lg">Nächste Runde →</button>
+        <button id="new-game-btn" type="button" class="btn btn-secondary btn-lg">🔄 Neues Spiel</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       BESTÄTIGUNGS-MODAL (KEIN window.confirm)
+       ======================================================================== -->
+  <div id="confirm-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Zurück zum Hauptmenü?</h3>
+      <p>Alle aktuellen Punkte gehen verloren und ihr kehrt zum Startbildschirm zurück.</p>
+      <div class="modal-actions">
+        <button id="modal-cancel-btn" type="button" class="btn btn-secondary">Abbrechen</button>
+        <button id="modal-confirm-btn" type="button" class="btn btn-danger">Ja, neu starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MEHRSPIELER-LOBBY MODAL (QR-CODE & TEAM-LISTE)
+       ======================================================================== -->
+  <div id="mp-modal" role="dialog" aria-modal="true" aria-labelledby="mp-modal-title">
+    <div class="mp-modal-card">
+      <div class="mp-modal-header">
+        <div>
+          <h3 id="mp-modal-title" style="font-size:1.45rem; font-weight:900; color:#fbbf24;">📱 Montagsmaler – Mehrspieler (QR-Code)</h3>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-top:3px;">
+            Der Zeichner sieht das Wort geheim &amp; zeichnet direkt auf dem Handy live auf den Beamer!
+          </p>
+        </div>
+        <button id="mp-close-btn" type="button" class="header-btn" aria-label="Schließen">✕</button>
+      </div>
+
+      <div id="mp-lobby-inactive" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="background:rgba(11,15,28,0.75); border:1px solid var(--border-subtle); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:8px; font-size:0.93rem; color:#cbd5e1; line-height:1.45;">
+          <div><strong>1. Kein Wegschauen mehr:</strong> Ein Spieler des aktiven Teams tippt auf dem Handy auf <em>„🎨 Ich zeichne!“</em> und sieht den Begriff nur auf dem eigenen Display.</div>
+          <div><strong>2. Live-Zeichnen vom Handy:</strong> Alle Striche (inklusive aller 8 Chaos-Sabotage-Modi!) erscheinen verzögerungsfrei in Groß auf dem Beamer.</div>
+          <div><strong>3. Live-Tipps &amp; Mitraten:</strong> Alle anderen können im Raum rufen oder zusätzlich Tipps vom Handy als Live-Ticker an den Beamer senden.</div>
+        </div>
+        <div style="text-align:center;">
+          <button id="mp-start-room-btn" type="button" class="btn btn-warning btn-lg">📡 Raum &amp; QR-Code jetzt öffnen</button>
+        </div>
+      </div>
+
+      <div id="mp-lobby-active" style="display:none; flex-direction:column; gap:14px;">
+        <div class="mp-lobby-grid">
+          <div class="qr-box-card">
+            <div id="mp-qr-container"></div>
+            <div style="font-size:0.74rem; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:0.08em;">Raumcode</div>
+            <div id="mp-room-code-display" class="room-code-badge">----</div>
+            <button id="mp-copy-link-btn" type="button" class="btn btn-primary" style="width:100%; padding:9px 14px; font-size:0.9rem;">🔗 Link kopieren</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div id="mp-conn-status" style="font-size:0.9rem; font-weight:800; color:#38bdf8;">⏳ Erstelle Raum...</div>
+            <div id="mp-teams-roster" class="mp-teams-roster"></div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">
+              Tipp: Du kannst dieses Fenster einfach schließen – der Raum bleibt im Hintergrund offen und Mitspieler können jederzeit beitreten.
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+          <button id="mp-stop-room-btn" type="button" class="btn btn-danger" style="padding:10px 18px; font-size:0.92rem;">Raum schließen</button>
+          <button id="mp-continue-btn" type="button" class="btn btn-primary" style="padding:10px 22px; font-size:0.95rem;">Weiter zum Spiel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       SMARTPHONE CLIENT VIEW (?join=CODE)
+       ======================================================================== -->
+  <main id="client-shell"></main>
+
+  <div id="toast-box" role="status" aria-live="polite"></div>
+
+  <script>
+    'use strict';
+
+    /* ==========================================================================
+       1. WORTDATENBANK: EXAKT 600 EINZIGARTIGE, 100 % FAMILIENFREUNDLICHE BEGRIFFE
+       ========================================================================== */
+    const WORD_BANK = {
+      easy: [
+        // 1–50: Alltag, Natur & Essen
+        'Apfel', 'Haus', 'Sonne', 'Katze', 'Hund', 'Fahrrad', 'Gitarre', 'Schneemann', 'Pizza', 'Rakete',
+        'Brille', 'Krone', 'Regenschirm', 'Pilz', 'Kaktus', 'Banane', 'Fußball', 'Kerze', 'Baum', 'Schiff',
+        'Wolke', 'Stern', 'Fisch', 'Vogel', 'Eis', 'Kuchen', 'Schlüssel', 'Buch', 'Uhr', 'Herz',
+        'Auto', 'Blume', 'Mond', 'Berg', 'Fluss', 'Brücke', 'Stuhl', 'Tisch', 'Bett', 'Lampe',
+        'Tasse', 'Teller', 'Löffel', 'Gabel', 'Topf', 'Flasche', 'Glas', 'Brot', 'Käse', 'Wurst',
+
+        // 51–100: Obst, Gemüse, Kleidung & Tiere
+        'Ei', 'Karotte', 'Tomate', 'Erdbeere', 'Kirsche', 'Traube', 'Birne', 'Zitrone', 'Melone', 'Ananas',
+        'Kartoffel', 'Mais', 'Brezel', 'Bonbon', 'Lutscher', 'Donut', 'Burger', 'Pommes', 'Suppe', 'Schokolade',
+        'Hut', 'Mütze', 'Schal', 'Handschuh', 'Socke', 'Schuh', 'Stiefel', 'Hose', 'Hemd', 'Kleid',
+        'Jacke', 'Gürtel', 'Tasche', 'Rucksack', 'Koffer', 'Kamm', 'Zahnbürste', 'Seife', 'Handtuch', 'Spiegel',
+        'Maus', 'Pferd', 'Kuh', 'Schwein', 'Schaf', 'Huhn', 'Ente', 'Hase', 'Frosch', 'Schlange',
+
+        // 101–150: Tiere, Fahrzeuge & Werkzeug
+        'Spinne', 'Biene', 'Ameise', 'Marienkäfer', 'Schmetterling', 'Schnecke', 'Schildkröte', 'Elefant', 'Giraffe', 'Löwe',
+        'Tiger', 'Bär', 'Affe', 'Pinguin', 'Wal', 'Hai', 'Delfin', 'Krake', 'Krebs', 'Eule',
+        'Bus', 'Zug', 'Flugzeug', 'Boot', 'Traktor', 'Motorrad', 'Roller', 'LKW', 'U-Boot', 'Kanu',
+        'Ballon', 'Windrad', 'Schaukel', 'Rutsche', 'Sandkasten', 'Eimer', 'Schaufel', 'Besen', 'Hammer', 'Säge',
+        'Nagel', 'Schraube', 'Zange', 'Schere', 'Stift', 'Pinsel', 'Lineal', 'Radiergummi', 'Heft', 'Brief',
+
+        // 151–200: Gegenstände, Natur & Musik
+        'Stempel', 'Münze', 'Ring', 'Kette', 'Diamant', 'Geschenk', 'Torte', 'Luftballon', 'Feuer', 'Blitz',
+        'Regen', 'Schnee', 'Regenbogen', 'Insel', 'Palme', 'Zelt', 'Burg', 'Turm', 'Scheune', 'Leiter',
+        'Zaun', 'Tor', 'Fenster', 'Tür', 'Treppe', 'Dach', 'Schornstein', 'Balkon', 'Sofa', 'Kissen',
+        'Fernseher', 'Handy', 'Computer', 'Kamera', 'Radio', 'Trommel', 'Flöte', 'Klavier', 'Geige', 'Trompete',
+        'Glocke', 'Anker', 'Steuerrad', 'Kompass', 'Fahne', 'Pokal', 'Waffel', 'Keks', 'Nudel', 'Salat'
+      ],
+
+      medium: [
+        // 1–50: Zusammengesetzte Wörter, Haushalt & Natur
+        'Feuerwehrmann', 'Achterbahn', 'Vogelscheuche', 'Baumhaus', 'Pfannkuchen', 'Rasenmäher', 'Astronaut', 'Leuchtturm', 'Trampolin', 'Seiltänzer',
+        'Schneekugel', 'Riesenrad', 'Hängematte', 'Schatzkarte', 'Gießkanne', 'Kaffeemaschine', 'Waschmaschine', 'Kühlschrank', 'Mikrowelle', 'Spülmaschine',
+        'Toaster', 'Mixer', 'Bügeleisen', 'Nähmaschine', 'Bohrmaschine', 'Laubbläser', 'Schubkarre', 'Vogelhaus', 'Bienenstock', 'Spinnennetz',
+        'Ameisenhaufen', 'Maulwurfshügel', 'Lagerfeuer', 'Grillparty', 'Picknickkorb', 'Sandburg', 'Taucherglocke', 'Schnorchel', 'Surfbrett', 'Segelboot',
+        'Fährschiff', 'Heißluftballon', 'Fallschirm', 'Hubschrauber', 'Seilbahn', 'Rolltreppe', 'Fahrstuhl', 'Drehtür', 'Zebrastreifen', 'Kreisverkehr',
+
+        // 51–100: Fahrzeuge, Berufe & Alltag
+        'Tankstelle', 'Waschanlage', 'Parkuhr', 'Blitzer', 'Feuerwehrauto', 'Müllabfuhr', 'Schneepflug', 'Gabelstapler', 'Bagger', 'Kran',
+        'Betonmischer', 'Wohnwagen', 'Zirkuszelt', 'Clown', 'Jongleur', 'Akrobat', 'Kapitän', 'Matrose', 'Taucher', 'Pilot',
+        'Flugbegleiter', 'Lokführer', 'Busfahrer', 'Taxifahrer', 'Briefträger', 'Paketbote', 'Bäcker', 'Koch', 'Kellner', 'Friseur',
+        'Schneider', 'Schuster', 'Tischler', 'Maler', 'Maurer', 'Elektriker', 'Klempner', 'Gärtner', 'Bauer', 'Imker',
+        'Fischer', 'Förster', 'Tierarzt', 'Zahnarzt', 'Apotheker', 'Lehrer', 'Professor', 'Wissenschaftler', 'Erfinder', 'Fotograf',
+
+        // 101–150: Sport, Kunst & besondere Tiere
+        'Kameramann', 'Regisseur', 'Schauspieler', 'Sänger', 'Dirigent', 'DJ', 'Tänzer', 'Ballerina', 'Skifahrer', 'Snowboarder',
+        'Eiskunstläufer', 'Schwimmer', 'Turner', 'Gewichtheber', 'Radrennfahrer', 'Bergsteiger', 'Wanderer', 'Angler', 'Flamingo', 'Chamäleon',
+        'Känguru', 'Koala', 'Faultier', 'Waschbär', 'Biber', 'Otter', 'Igel', 'Fledermaus', 'Specht', 'Pfau',
+        'Strauß', 'Pelikan', 'Tukan', 'Seepferdchen', 'Qualle', 'Seestern', 'Hammerhai', 'Krokodil', 'Nilpferd', 'Nashorn',
+        'Kamel', 'Panda', 'Eisbär', 'Schneeleopard', 'Erdmännchen', 'Schnabeltier', 'Eichhörnchen', 'Teleskop', 'Mikroskop', 'Metronom',
+
+        // 151–200: Objekte, Sportarten & Orte
+        'Nussknacker', 'Schatztruhe', 'Windmühle', 'Wasserrad', 'Wetterhahn', 'Briefkasten', 'Telefonzelle', 'Litfaßsäule', 'Rettungsring', 'Geburtstagstorte',
+        'Basketball', 'Tennisplatz', 'Schwimmbad', 'Tischtennis', 'Volleyball', 'Eishockey', 'Badminton', 'Minigolf', 'Bowlingbahn', 'Skateboard',
+        'Kletterwand', 'Yogamatte', 'Hantelbank', 'Schlitten', 'Schlittschuh', 'Inlineskates', 'Paddelboot', 'Ruderboot', 'Tretboot', 'Dampflok',
+        'Straßenbahn', 'U-Bahn', 'Flughafen', 'Bahnhof', 'Hafen', 'Leuchtschrift', 'Ampel', 'Baustelle', 'Supermarkt', 'Bäckerei',
+        'Bibliothek', 'Museum', 'Kino', 'Theater', 'Stadion', 'Spielplatz', 'Gewächshaus', 'Bauernhof', 'Leuchtkäfer', 'Glühbirne'
+      ],
+
+      hard: [
+        // 1–50: Bildliche Alltagsideen & harmlose Redewendungen
+        'Schlafwandler', 'Ohrwurm', 'Lampenfieber', 'Dominoeffekt', 'Kettenreaktion', 'Kopfkino', 'Zeitlupe', 'Eselsbrücke', 'Bücherwurm', 'Frühaufsteher',
+        'Morgenmuffel', 'Naschkatze', 'Gänsehaut', 'Vorfreude', 'Fernweh', 'Heimweh', 'Geduldsfaden', 'Erbsenzähler', 'Stille Post', 'Flaschenpost',
+        'Sonnenuhr', 'Papierflieger', 'Verkehrsinsel', 'Seifenblase', 'Sanduhr', 'Wendeltreppe', 'Staubsaugerroboter', 'Brillenputztuch', 'Schattenspiel', 'Luftschloss',
+        'Schwerkraft', 'Daumendrücken', 'Bauchgefühl', 'Bärenhunger', 'Krokodilstränen', 'Herzklopfen', 'Zukunftsmusik', 'Schallmauer', 'Drahtseilakt', 'Fata Morgana',
+        'Fingerspitzengefühl', 'Flohmarkt', 'Froschperspektive', 'Gegenwind', 'Geheimrezept', 'Gipfeltreffen', 'Glatteis', 'Gleichgewicht', 'Glockenklang', 'Gratwanderung',
+
+        // 51–100: Abstrakte & knifflige Konzepte
+        'Handumdrehen', 'Holzweg', 'Horizont', 'Hundewetter', 'Ideenschmiede', 'Irrgarten', 'Jahreswechsel', 'Jetlag', 'Kaltstart', 'Kartenhaus',
+        'Katzensprung', 'Kehrseite', 'Kinderspiel', 'Klangfarbe', 'Klimawandel', 'Knotenpunkt', 'Kopfzerbrechen', 'Kuckucksei', 'Kunstpause', 'Kurzschluss',
+        'Labyrinth', 'Lachkrampf', 'Ladenhüter', 'Lawineneffekt', 'Leerlauf', 'Lichtgeschwindigkeit', 'Löwenanteil', 'Luftnummer', 'Magenknurren', 'Magnetfeld',
+        'Marionette', 'Mauerblümchen', 'Meilenstein', 'Meisterwerk', 'Menschenmenge', 'Mittelpunkt', 'Mitternacht', 'Mondfinsternis', 'Mückenstich', 'Muskelkater',
+        'Nachtschicht', 'Nadelöhr', 'Namensvetter', 'Neuland', 'Notbremse', 'Nullpunkt', 'Ohrstöpsel', 'Panne', 'Papiertiger', 'Pendelverkehr',
+
+        // 101–150: Wissenschaft, Natur & Wortspiele
+        'Phantasie', 'Entdeckerlust', 'Polarlicht', 'Punktlandung', 'Rampenlicht', 'Rechenfehler', 'Reflexion', 'Regenwald', 'Reibungswärme', 'Reißleine',
+        'Rettungsanker', 'Richtungswechsel', 'Riesenschritt', 'Rückenwind', 'Ruhestand', 'Rutschbahn', 'Sackgasse', 'Sandkastenfreund', 'Sauerstoff', 'Schallwelle',
+        'Schatzsuche', 'Scheideweg', 'Schlafmütze', 'Schlussstrich', 'Zeitzone', 'Zeitraffer', 'Sonnenfinsternis', 'Sternschnuppe', 'Schildbürgerstreich', 'Schneeballeffekt',
+        'Schreibblockade', 'Schuhabdruck', 'Schulausflug', 'Schwebebahn', 'Seegang', 'Seitenwind', 'Selbstauslöser', 'Sichtweite', 'Silbenrätsel', 'Sitzfleisch',
+        'Sommersprossen', 'Sonnenbrand', 'Sonnenuntergang', 'Sparschwein', 'Spiegelbild', 'Spielverderber', 'Spitzfindigkeit', 'Sprachrohr', 'Sprungbrett', 'Spurensuche',
+
+        // 151–200: Komplexe Alltagsbegriffe
+        'Stachelbeere', 'Stadtplan', 'Stauende', 'Steckenpferd', 'Steinzeit', 'Stimmband', 'Stirnrunzeln', 'Stoffwechsel', 'Stolperstein', 'Stoppuhr',
+        'Strichcode', 'Stromausfall', 'Stundenplan', 'Suchbild', 'Tageslicht', 'Taktgefühl', 'Tagesanbruch', 'Taschenrechner', 'Tastatur', 'Tauchgang',
+        'Teamarbeit', 'Teepause', 'Teilzeit', 'Temperatur', 'Tiefsee', 'Tierheim', 'Tintenfisch', 'Tischmanieren', 'Tontechnik', 'Traumjob',
+        'Treibhaus', 'Treppenhaus', 'Trinkhalm', 'Trockenzeit', 'Tropfstein', 'Turbulenz', 'Überholspur', 'Überschall', 'Uhrwerk', 'Umleitung',
+        'Umwelt', 'Unterwasser', 'Urlaubsfoto', 'Versteckspiel', 'Vogelperspektive', 'Vollmond', 'Wachstum', 'Wärmflasche', 'Wasserfall', 'Wetterbericht'
+      ]
+    };
+
+    const CATEGORY_META = {
+      easy: { id: 'easy', name: 'Einfach', points: 1, icon: '🟢', color: '#10b981', pointLabel: '+1 Punkt' },
+      medium: { id: 'medium', name: 'Mittel', points: 2, icon: '🟡', color: '#f59e0b', pointLabel: '+2 Punkte' },
+      hard: { id: 'hard', name: 'Schwer', points: 3, icon: '🔴', color: '#f43f5e', pointLabel: '+3 Punkte' }
+    };
+
+    // 9 gleichmäßig abwechselnde Segmente für das Kategorie-Rad
+    const CATEGORY_WHEEL_SEGMENTS = [
+      'easy', 'medium', 'hard',
+      'easy', 'medium', 'hard',
+      'easy', 'medium', 'hard'
+    ];
+
+    /* ==========================================================================
+       2. DIE 8 SABOTAGE-MODI
+       ========================================================================== */
+    const SABOTAGE_MODES = [
+      {
+        id: 'invisible',
+        name: 'Unsichtbare Tinte',
+        shortName: 'Unsichtbar',
+        icon: '👻',
+        color: '#6366f1',
+        desc: 'Alle gezeichneten Striche verblassen nach genau 2 Sekunden sanft auf 0 % Deckkraft! (In der Auswertung wird das Kunstwerk wieder sichtbar.)'
+      },
+      {
+        id: 'mirror',
+        name: 'Spiegelverkehrt',
+        shortName: 'Spiegel',
+        icon: '🪞',
+        color: '#ec4899',
+        desc: 'Alles was du zeichnest, wird horizontal an der vertikalen Mittelachse des Canvas gespiegelt.'
+      },
+      {
+        id: 'earthquake',
+        name: 'Erdbeben-Pinsel',
+        shortName: 'Erdbeben',
+        icon: '🌋',
+        color: '#f97316',
+        desc: 'Dein Pinsel zittert beim Zeichnen zufällig um ±12 Pixel in alle Richtungen!'
+      },
+      {
+        id: 'max8',
+        name: 'Maximal 8 Striche',
+        shortName: 'Max. 8 Striche',
+        icon: '8️⃣',
+        color: '#ef4444',
+        desc: 'Genau 8 Striche! Jedes Absetzen zählt. Danach wird die Fläche gesperrt. Radiergummi & Alles löschen sind deaktiviert.'
+      },
+      {
+        id: 'onestroke',
+        name: 'Ein-Strich-Wunder',
+        shortName: 'Ein Strich',
+        icon: '➰',
+        color: '#a855f7',
+        desc: 'Zeichne den gesamten Begriff in einem einzigen Zug ohne abzusetzen! Radiergummi & Alles löschen sind deaktiviert.',
+        warning: '⚠️ ACHTUNG: Sobald du den Stift nach dem Start einmal absetzt, ist die Zeichenfläche für den Rest der Runde gesperrt!'
+      },
+      {
+        id: 'giant',
+        name: 'Riesen-Pinsel',
+        shortName: 'Riesen-Pinsel',
+        icon: '🖌️',
+        color: '#eab308',
+        desc: 'Dein Pinsel ist fest auf riesige 40 px gesperrt! Größenauswahl & Radiergummi sind deaktiviert.'
+      },
+      {
+        id: 'rainbow',
+        name: 'Regenbogen-Chaos',
+        shortName: 'Regenbogen',
+        icon: '🌈',
+        color: '#06b6d4',
+        desc: 'Deine Farbe wechselt ständig durch den HSL-Farbraum und die Strichstärke pulsiert sinusförmig!'
+      },
+      {
+        id: 'normal',
+        name: 'Normal (Glück gehabt!)',
+        shortName: 'Normal',
+        icon: '🍀',
+        color: '#22c55e',
+        desc: 'Verschnaufpause! Keine Sabotage – klassisches Montagsmaler mit allen Werkzeugen.'
+      }
+    ];
+
+    const TEAM_COLORS = ['#ff4757', '#1e90ff', '#2ed573', '#ffa502', '#a855f7', '#06b6d4'];
+
+    /* ==========================================================================
+       3. WEB AUDIO API SOUND-ENGINE (Ohne externe Dateien)
+       ========================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureContext() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.15, delay = 0) {
+        const audio = ensureContext();
+        if (!audio) return;
+        const now = audio.currentTime + delay;
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audio.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        wheelTick() {
+          playTone(740, 0.032, 'triangle', 0.13);
+        },
+        wheelStop() {
+          playTone(523.25, 0.12, 'triangle', 0.17, 0);
+          playTone(659.25, 0.2, 'triangle', 0.17, 0.09);
+        },
+        countdownTick(urgent = false) {
+          playTone(urgent ? 980 : 820, 0.06, 'sine', 0.12);
+        },
+        buzzer() {
+          const audio = ensureContext();
+          if (!audio) return;
+          const now = audio.currentTime;
+          [140, 146].forEach(freq => {
+            const osc = audio.createOscillator();
+            const gain = audio.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+            osc.connect(gain);
+            gain.connect(audio.destination);
+            osc.start(now);
+            osc.stop(now + 0.68);
+          });
+        },
+        fanfare(points = 1) {
+          // Kraftvollere Fanfare je nach Punktwert (1, 2 oder 3)
+          const notes = points === 3
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+            : points === 2
+              ? [523.25, 659.25, 783.99, 1046.5]
+              : [523.25, 659.25, 783.99];
+          notes.forEach((n, i) => {
+            const isLast = i === notes.length - 1;
+            playTone(n, isLast ? 0.42 : 0.13, 'triangle', 0.2, i * 0.09);
+          });
+        },
+        skip() {
+          playTone(392.0, 0.12, 'sine', 0.14, 0);
+          playTone(293.66, 0.2, 'sine', 0.14, 0.1);
+        }
+      };
+    })();
+
+    /* ==========================================================================
+       4. SPIELZUSTAND (STATE)
+       ========================================================================== */
+    const state = {
+      inGame: false,
+      teams: [
+        { name: 'Team 1', color: TEAM_COLORS[0], score: 0 },
+        { name: 'Team 2', color: TEAM_COLORS[1], score: 0 }
+      ],
+      roundDuration: 60,
+      categoryMode: 'choice', // 'choice' | 'wheel'
+      customTargetCategory: 'easy',
+      customWords: {
+        easy: [],
+        medium: [],
+        hard: []
+      },
+      pools: {
+        easy: [...WORD_BANK.easy],
+        medium: [...WORD_BANK.medium],
+        hard: [...WORD_BANK.hard]
+      },
+      decks: {
+        easy: [],
+        medium: [],
+        hard: []
+      },
+
+      currentRound: 1,
+      currentTeamIndex: 0,
+      currentCategory: 'easy',
+      currentWord: '',
+      wordSwapUsed: false,
+      currentMode: SABOTAGE_MODES[7],
+
+      // Zeichen-Zustand
+      timerRemaining: 60,
+      timerInterval: null,
+      roundEnded: false,
+      currentScreen: 'setup',
+      lastAwardedPoints: 0,
+      lastOutcome: null,
+      isDrawing: false,
+      activePointerId: null,
+      selectedColor: '#111827',
+      selectedSize: 12,
+      isEraser: false,
+      strokesUsed: 0,
+      canvasLocked: false,
+      rainbowHue: 0,
+      rainbowPhase: 0,
+      lastPoint: null,
+      invisibleStrokes: [],
+      invisibleRafId: null
+    };
+
+    /* ==========================================================================
+       5. DOM-REFERENZEN
+       ========================================================================== */
+    const screens = {
+      setup: document.getElementById('screen-setup'),
+      category: document.getElementById('screen-category'),
+      word: document.getElementById('screen-word'),
+      wheel: document.getElementById('screen-wheel'),
+      draw: document.getElementById('screen-draw'),
+      result: document.getElementById('screen-result')
+    };
+
+    const globalScoresEl = document.getElementById('global-scores');
+    const homeBtn = document.getElementById('home-btn');
+    const muteBtn = document.getElementById('mute-btn');
+    const muteIcon = document.getElementById('mute-icon');
+    const muteLabel = document.getElementById('mute-label');
+
+    // Setup
+    const wordStatsBar = document.getElementById('word-stats-bar');
+    const teamListEl = document.getElementById('team-list');
+    const addTeamBtn = document.getElementById('add-team-btn');
+    const catModeOptionsEl = document.getElementById('cat-mode-options');
+    const timeOptionsEl = document.getElementById('time-options');
+    const customCatSelectEl = document.getElementById('custom-cat-select');
+    const customWordsInput = document.getElementById('custom-words-input');
+    const addCustomWordBtn = document.getElementById('add-custom-word-btn');
+    const customWordsListEl = document.getElementById('custom-words-list');
+    const startGameBtn = document.getElementById('start-game-btn');
+
+    // Kategorie-Phase
+    const catRoundPill = document.getElementById('cat-round-pill');
+    const catTeamBanner = document.getElementById('cat-team-banner');
+    const catChoiceView = document.getElementById('cat-choice-view');
+    const catWheelView = document.getElementById('cat-wheel-view');
+    const remEasyEl = document.getElementById('rem-easy');
+    const remMediumEl = document.getElementById('rem-medium');
+    const remHardEl = document.getElementById('rem-hard');
+    const catWheelCanvas = document.getElementById('cat-wheel-canvas');
+    const catWheelCtx = catWheelCanvas.getContext('2d');
+    const catWheelPointer = document.getElementById('cat-wheel-pointer');
+    const catWheelIcon = document.getElementById('cat-wheel-icon');
+    const catWheelTitle = document.getElementById('cat-wheel-title');
+    const catWheelDesc = document.getElementById('cat-wheel-desc');
+    const spinCatWheelBtn = document.getElementById('spin-cat-wheel-btn');
+    const catToWordBtn = document.getElementById('cat-to-word-btn');
+
+    // Begriff-Phase
+    const wordRoundPill = document.getElementById('word-round-pill');
+    const wordCatBadge = document.getElementById('word-cat-badge');
+    const wordTeamBanner = document.getElementById('word-team-banner');
+    const secretWordBox = document.getElementById('secret-word-box');
+    const secretWordDisplay = document.getElementById('secret-word-display');
+    const holdRevealBtn = document.getElementById('hold-reveal-btn');
+    const swapWordBtn = document.getElementById('swap-word-btn');
+    const toWheelBtn = document.getElementById('to-wheel-btn');
+
+    // Chaos-Rad
+    const wheelCanvas = document.getElementById('wheel-canvas');
+    const wheelCtx = wheelCanvas.getContext('2d');
+    const wheelPointer = document.getElementById('wheel-pointer');
+    const modeResultIcon = document.getElementById('mode-result-icon');
+    const modeResultTitle = document.getElementById('mode-result-title');
+    const modeResultDesc = document.getElementById('mode-result-desc');
+    const modeWarningBox = document.getElementById('mode-warning-box');
+    const spinWheelBtn = document.getElementById('spin-wheel-btn');
+    const startRoundBtn = document.getElementById('start-round-btn');
+
+    // Zeichen-Phase
+    const drawTeamDot = document.getElementById('draw-team-dot');
+    const drawTeamName = document.getElementById('draw-team-name');
+    const drawCatBadge = document.getElementById('draw-cat-badge');
+    const timerDisplay = document.getElementById('timer-display');
+    const drawModeIcon = document.getElementById('draw-mode-icon');
+    const drawModeName = document.getElementById('draw-mode-name');
+    const drawModeStatus = document.getElementById('draw-mode-status');
+    const drawCanvas = document.getElementById('draw-canvas');
+    const drawCtx = drawCanvas.getContext('2d');
+    const colorSwatches = document.querySelectorAll('.color-swatch');
+    const sizeBtns = document.querySelectorAll('.size-btn');
+    const eraserBtn = document.getElementById('eraser-btn');
+    const clearCanvasBtn = document.getElementById('clear-canvas-btn');
+    const guessedBtn = document.getElementById('guessed-btn');
+    const skipBtn = document.getElementById('skip-btn');
+
+    // Auswertung
+    const resultBanner = document.getElementById('result-banner');
+    const resultCatBadge = document.getElementById('result-cat-badge');
+    const resultWordDisplay = document.getElementById('result-word-display');
+    const resultArtworkImg = document.getElementById('result-artwork-img');
+    const invisibleRevealedTag = document.getElementById('invisible-revealed-tag');
+    const scoreboardList = document.getElementById('scoreboard-list');
+    const nextRoundBtn = document.getElementById('next-round-btn');
+    const newGameBtn = document.getElementById('new-game-btn');
+
+    // Modal
+    const confirmModal = document.getElementById('confirm-modal');
+    const modalCancelBtn = document.getElementById('modal-cancel-btn');
+    const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+
+    /* ==========================================================================
+       6. HILFSFUNKTIONEN & GLOBALER HEADER
+       ========================================================================== */
+    function showScreen(name) {
+      state.currentScreen = name;
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+      if (typeof broadcastMpState === 'function') broadcastMpState();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function parseCustomWords() {
+      const raw = customWordsInput.value.trim();
+      if (!raw) return [];
+      return raw.split(/[\n,;]+/).map(w => w.trim()).filter(w => w.length > 0);
+    }
+
+    function updateWordStatsBar() {
+      const counts = {
+        easy: WORD_BANK.easy.length + state.customWords.easy.length,
+        medium: WORD_BANK.medium.length + state.customWords.medium.length,
+        hard: WORD_BANK.hard.length + state.customWords.hard.length
+      };
+      const total = counts.easy + counts.medium + counts.hard;
+      wordStatsBar.innerHTML = `
+        <span class="stat-chip" style="color: #38bdf8;">📚 Gesamt: <strong>${total}</strong> Wörter</span>
+        <span class="stat-chip" style="color: #34d399;">🟢 Einfach: <strong>${counts.easy}</strong></span>
+        <span class="stat-chip" style="color: #fbbf24;">🟡 Mittel: <strong>${counts.medium}</strong></span>
+        <span class="stat-chip" style="color: #fb7185;">🔴 Schwer: <strong>${counts.hard}</strong></span>
+      `;
+    }
+
+    function renderCustomWordsList() {
+      customWordsListEl.innerHTML = '';
+      ['easy', 'medium', 'hard'].forEach(cat => {
+        const meta = CATEGORY_META[cat];
+        state.customWords[cat].forEach((word, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'custom-word-chip';
+          chip.innerHTML = `<span>${meta.icon} ${escapeHtml(word)}</span>`;
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.textContent = '×';
+          rm.title = 'Entfernen';
+          rm.addEventListener('click', () => {
+            state.customWords[cat].splice(idx, 1);
+            renderCustomWordsList();
+            updateWordStatsBar();
+          });
+          chip.appendChild(rm);
+          customWordsListEl.appendChild(chip);
+        });
+      });
+    }
+
+    function addCustomWordsFromInput() {
+      const entries = parseCustomWords();
+      if (entries.length === 0) return;
+      const target = state.customTargetCategory;
+      entries.forEach(w => {
+        if (!state.customWords[target].includes(w)) {
+          state.customWords[target].push(w);
+        }
+      });
+      customWordsInput.value = '';
+      renderCustomWordsList();
+      updateWordStatsBar();
+    }
+
+    function drawWordFromCategory(catKey) {
+      if (state.decks[catKey].length === 0) {
+        state.decks[catKey] = shuffleArray(state.pools[catKey]);
+      }
+      return state.decks[catKey].pop();
+    }
+
+    function applyCategoryBadge(el, catKey, compact = false) {
+      const meta = CATEGORY_META[catKey];
+      el.className = `cat-badge ${catKey}`;
+      el.textContent = compact
+        ? `${meta.icon} ${meta.name} • +${meta.points} Pkt`
+        : `${meta.icon} ${meta.name} • ${meta.pointLabel}`;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // Dauerhafte Punkteübersicht oben rendern
+    function renderGlobalScoreboard(popTeamIndex = -1, deltaPoints = 0) {
+      globalScoresEl.innerHTML = '';
+      const maxScore = Math.max(0, ...state.teams.map(t => t.score));
+
+      state.teams.forEach((team, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'score-pill';
+        pill.style.setProperty('--team-color', team.color);
+
+        const isActive = state.inGame && idx === state.currentTeamIndex;
+        if (isActive) pill.classList.add('is-active');
+        if (idx === popTeamIndex) pill.classList.add('score-pop');
+
+        const displayName = (team.name && team.name.trim()) ? team.name.trim() : `Team ${idx + 1}`;
+        const crownHtml = (maxScore > 0 && team.score === maxScore)
+          ? '<span class="score-pill-crown" title="Führend">👑</span>'
+          : '';
+        const turnHtml = isActive ? '<span class="score-pill-turn">DRAN</span>' : '';
+        const deltaHtml = (idx === popTeamIndex && deltaPoints > 0)
+          ? `<span class="score-delta-float">+${deltaPoints}</span>`
+          : '';
+
+        pill.innerHTML = `
+          ${crownHtml}
+          <span class="score-pill-name">${escapeHtml(displayName)}</span>
+          ${turnHtml}
+          <span class="score-pill-points">${team.score}</span>
+          ${deltaHtml}
+        `;
+        globalScoresEl.appendChild(pill);
+      });
+
+      homeBtn.style.display = state.inGame ? 'inline-flex' : 'none';
+    }
+
+    muteBtn.addEventListener('click', () => {
+      const isMuted = SoundFX.toggleMute();
+      muteBtn.classList.toggle('muted', isMuted);
+      muteIcon.textContent = isMuted ? '🔇' : '🔊';
+      muteLabel.textContent = isMuted ? 'Ton aus' : 'Ton an';
+    });
+
+    homeBtn.addEventListener('click', () => {
+      if (state.inGame) confirmModal.classList.add('visible');
+    });
+
+    [holdRevealBtn, drawCanvas, wheelCanvas, catWheelCanvas].forEach(el => {
+      el.addEventListener('contextmenu', e => e.preventDefault());
+    });
+
+    /* ==========================================================================
+       7. PHASE 1: STARTBILDSCHIRM (SETUP)
+       ========================================================================== */
+    function renderTeamInputs() {
+      teamListEl.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const row = document.createElement('div');
+        row.className = 'team-row';
+        row.style.setProperty('--team-color', team.color);
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = team.name;
+        input.maxLength = 22;
+        input.placeholder = `Team ${idx + 1}`;
+        input.addEventListener('input', e => {
+          state.teams[idx].name = e.target.value;
+          renderGlobalScoreboard();
+          if (typeof broadcastMpState === 'function') broadcastMpState();
+        });
+        row.appendChild(input);
+
+        if (state.teams.length > 2) {
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'team-remove-btn';
+          rmBtn.textContent = '×';
+          rmBtn.title = 'Team entfernen';
+          rmBtn.addEventListener('click', () => {
+            state.teams.splice(idx, 1);
+            state.teams.forEach((t, i) => t.color = TEAM_COLORS[i]);
+            renderTeamInputs();
+          });
+          row.appendChild(rmBtn);
+        }
+
+        teamListEl.appendChild(row);
+      });
+
+      addTeamBtn.disabled = state.teams.length >= 6;
+      renderGlobalScoreboard();
+      if (typeof broadcastMpState === 'function') broadcastMpState();
+    }
+
+    addTeamBtn.addEventListener('click', () => {
+      if (state.teams.length >= 6) return;
+      const idx = state.teams.length;
+      state.teams.push({
+        name: `Team ${idx + 1}`,
+        color: TEAM_COLORS[idx],
+        score: 0
+      });
+      renderTeamInputs();
+    });
+
+    catModeOptionsEl.addEventListener('click', e => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      catModeOptionsEl.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.categoryMode = btn.dataset.catmode;
+    });
+
+    timeOptionsEl.addEventListener('click', e => {
+      const btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      timeOptionsEl.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.roundDuration = parseInt(btn.dataset.time, 10);
+    });
+
+    customCatSelectEl.addEventListener('click', e => {
+      const btn = e.target.closest('.custom-cat-btn');
+      if (!btn) return;
+      customCatSelectEl.querySelectorAll('.custom-cat-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.customTargetCategory = btn.dataset.cat;
+    });
+
+    addCustomWordBtn.addEventListener('click', addCustomWordsFromInput);
+    customWordsInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomWordsFromInput();
+      }
+    });
+
+    startGameBtn.addEventListener('click', () => {
+      addCustomWordsFromInput();
+      state.teams.forEach((t, i) => {
+        t.name = t.name.trim() || `Team ${i + 1}`;
+        t.score = 0;
+      });
+
+      state.pools = {
+        easy: [...WORD_BANK.easy, ...state.customWords.easy],
+        medium: [...WORD_BANK.medium, ...state.customWords.medium],
+        hard: [...WORD_BANK.hard, ...state.customWords.hard]
+      };
+
+      // Eigene gemischte Stapel je Kategorie
+      state.decks = {
+        easy: shuffleArray(state.pools.easy),
+        medium: shuffleArray(state.pools.medium),
+        hard: shuffleArray(state.pools.hard)
+      };
+
+      state.currentRound = 1;
+      state.currentTeamIndex = 0;
+      state.inGame = true;
+
+      renderGlobalScoreboard();
+      enterCategoryPhase();
+    });
+
+    /* ==========================================================================
+       8. PHASE 2: KATEGORIE-PHASE (FREIE WAHL ODER KATEGORIE-RAD)
+       ========================================================================== */
+    const catWheelState = {
+      angle: 0,
+      velocity: 0,
+      spinning: false,
+      hasSpun: false,
+      lastSeg: -1,
+      rafId: null
+    };
+
+    function drawCategoryWheel() {
+      const size = catWheelCanvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 14;
+      const segCount = CATEGORY_WHEEL_SEGMENTS.length;
+      const segAngle = (Math.PI * 2) / segCount;
+
+      catWheelCtx.clearRect(0, 0, size, size);
+
+      // Außenring
+      catWheelCtx.save();
+      catWheelCtx.beginPath();
+      catWheelCtx.arc(cx, cy, radius + 8, 0, Math.PI * 2);
+      catWheelCtx.fillStyle = '#1e2740';
+      catWheelCtx.fill();
+      catWheelCtx.lineWidth = 4;
+      catWheelCtx.strokeStyle = 'rgba(255,255,255,0.25)';
+      catWheelCtx.stroke();
+      catWheelCtx.restore();
+
+      for (let i = 0; i < segCount; i++) {
+        const meta = CATEGORY_META[CATEGORY_WHEEL_SEGMENTS[i]];
+        const startA = catWheelState.angle + i * segAngle;
+        const endA = startA + segAngle;
+
+        catWheelCtx.save();
+        catWheelCtx.beginPath();
+        catWheelCtx.moveTo(cx, cy);
+        catWheelCtx.arc(cx, cy, radius, startA, endA);
+        catWheelCtx.closePath();
+        catWheelCtx.fillStyle = meta.color;
+        catWheelCtx.fill();
+        catWheelCtx.lineWidth = 3;
+        catWheelCtx.strokeStyle = '#090d16';
+        catWheelCtx.stroke();
+
+        catWheelCtx.translate(cx, cy);
+        catWheelCtx.rotate(startA + segAngle / 2);
+        catWheelCtx.textAlign = 'right';
+        catWheelCtx.textBaseline = 'middle';
+        catWheelCtx.fillStyle = '#ffffff';
+        catWheelCtx.shadowColor = 'rgba(0,0,0,0.6)';
+        catWheelCtx.shadowBlur = 4;
+        catWheelCtx.font = '900 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        catWheelCtx.fillText(`+${meta.points} Pkt`, radius - 22, -10);
+        catWheelCtx.font = '800 17px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        catWheelCtx.fillText(meta.name, radius - 22, 13);
+        catWheelCtx.restore();
+      }
+
+      // Mittelkreis
+      catWheelCtx.save();
+      catWheelCtx.beginPath();
+      catWheelCtx.arc(cx, cy, 40, 0, Math.PI * 2);
+      catWheelCtx.fillStyle = '#0f172a';
+      catWheelCtx.fill();
+      catWheelCtx.lineWidth = 5;
+      catWheelCtx.strokeStyle = '#fbbf24';
+      catWheelCtx.stroke();
+      catWheelCtx.fillStyle = '#ffffff';
+      catWheelCtx.font = '900 22px sans-serif';
+      catWheelCtx.textAlign = 'center';
+      catWheelCtx.textBaseline = 'middle';
+      catWheelCtx.fillText('🎯', cx, cy + 1);
+      catWheelCtx.restore();
+    }
+
+    function getSegmentUnderTopPointer(angle, segCount) {
+      const segAngle = (Math.PI * 2) / segCount;
+      let normalized = (-Math.PI / 2 - angle) % (Math.PI * 2);
+      if (normalized < 0) normalized += Math.PI * 2;
+      return Math.floor(normalized / segAngle) % segCount;
+    }
+
+    function enterCategoryPhase() {
+      const team = state.teams[state.currentTeamIndex];
+      catRoundPill.textContent = `Runde ${state.currentRound}`;
+      catTeamBanner.textContent = `${team.name} ist dran!`;
+      catTeamBanner.style.color = team.color;
+      renderGlobalScoreboard();
+
+      if (state.categoryMode === 'choice') {
+        catChoiceView.style.display = 'block';
+        catWheelView.style.display = 'none';
+        remEasyEl.textContent = `Noch ${state.decks.easy.length} / ${state.pools.easy.length} Wörter`;
+        remMediumEl.textContent = `Noch ${state.decks.medium.length} / ${state.pools.medium.length} Wörter`;
+        remHardEl.textContent = `Noch ${state.decks.hard.length} / ${state.pools.hard.length} Wörter`;
+      } else {
+        catChoiceView.style.display = 'none';
+        catWheelView.style.display = 'flex';
+        if (catWheelState.rafId) cancelAnimationFrame(catWheelState.rafId);
+        catWheelState.spinning = false;
+        catWheelState.hasSpun = false;
+        catWheelState.lastSeg = getSegmentUnderTopPointer(catWheelState.angle, CATEGORY_WHEEL_SEGMENTS.length);
+
+        catWheelIcon.textContent = '🎯';
+        catWheelTitle.textContent = 'Kategorie-Rad';
+        catWheelTitle.style.color = '#fff';
+        catWheelDesc.textContent = 'Drehe das Rad, um auszulosen, ob ihr um +1, +2 oder +3 Punkte spielt!';
+        spinCatWheelBtn.style.display = 'inline-flex';
+        spinCatWheelBtn.disabled = false;
+        catToWordBtn.style.display = 'none';
+        drawCategoryWheel();
+      }
+
+      showScreen('category');
+    }
+
+    // Klick auf Kategorie-Karte (Freie Wahl)
+    document.querySelectorAll('[data-choose-cat]').forEach(card => {
+      card.addEventListener('click', () => {
+        state.currentCategory = card.dataset.chooseCat;
+        enterWordPhase();
+      });
+    });
+
+    function spinCategoryWheel() {
+      if (catWheelState.spinning || catWheelState.hasSpun) return;
+      catWheelState.spinning = true;
+      spinCatWheelBtn.disabled = true;
+
+      catWheelState.velocity = 0.36 + Math.random() * 0.24;
+      const friction = 0.984;
+
+      function animateCatWheel() {
+        catWheelState.angle += catWheelState.velocity;
+        catWheelState.velocity *= friction;
+
+        const seg = getSegmentUnderTopPointer(catWheelState.angle, CATEGORY_WHEEL_SEGMENTS.length);
+        if (seg !== catWheelState.lastSeg) {
+          catWheelState.lastSeg = seg;
+          SoundFX.wheelTick();
+          catWheelPointer.classList.add('tick');
+          setTimeout(() => catWheelPointer.classList.remove('tick'), 65);
+        }
+
+        drawCategoryWheel();
+
+        if (catWheelState.velocity > 0.0022) {
+          catWheelState.rafId = requestAnimationFrame(animateCatWheel);
+        } else {
+          catWheelState.spinning = false;
+          catWheelState.hasSpun = true;
+          const winnerSeg = getSegmentUnderTopPointer(catWheelState.angle, CATEGORY_WHEEL_SEGMENTS.length);
+          const catKey = CATEGORY_WHEEL_SEGMENTS[winnerSeg];
+          const meta = CATEGORY_META[catKey];
+          state.currentCategory = catKey;
+
+          SoundFX.wheelStop();
+          catWheelIcon.textContent = meta.icon;
+          catWheelTitle.textContent = `${meta.name} (${meta.pointLabel})`;
+          catWheelTitle.style.color = meta.color;
+          catWheelDesc.textContent = `Ihr spielt in dieser Runde um ${meta.pointLabel}!`;
+
+          spinCatWheelBtn.style.display = 'none';
+          catToWordBtn.style.display = 'inline-flex';
+        }
+      }
+
+      catWheelState.rafId = requestAnimationFrame(animateCatWheel);
+    }
+
+    spinCatWheelBtn.addEventListener('click', spinCategoryWheel);
+    catWheelCanvas.addEventListener('click', spinCategoryWheel);
+    catToWordBtn.addEventListener('click', enterWordPhase);
+
+    /* ==========================================================================
+       9. PHASE 3: BEGRIFF-PHASE (BEAMER-SCHUTZ)
+       ========================================================================== */
+    function enterWordPhase() {
+      const team = state.teams[state.currentTeamIndex];
+      state.currentWord = drawWordFromCategory(state.currentCategory);
+      state.wordSwapUsed = false;
+
+      wordRoundPill.textContent = `Runde ${state.currentRound}`;
+      applyCategoryBadge(wordCatBadge, state.currentCategory, false);
+      wordTeamBanner.textContent = `${team.name} ist dran!`;
+      wordTeamBanner.style.color = team.color;
+
+      hideSecretWord();
+      swapWordBtn.disabled = false;
+      swapWordBtn.textContent = '🔄 Anderes Wort (1× verfügbar)';
+
+      showScreen('word');
+    }
+
+    function showSecretWord() {
+      secretWordBox.classList.add('revealed');
+      secretWordDisplay.textContent = state.currentWord;
+      holdRevealBtn.classList.add('holding');
+    }
+
+    function hideSecretWord() {
+      secretWordBox.classList.remove('revealed');
+      secretWordDisplay.textContent = '•••••••';
+      holdRevealBtn.classList.remove('holding');
+    }
+
+    holdRevealBtn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (holdRevealBtn.setPointerCapture) {
+        try { holdRevealBtn.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      showSecretWord();
+    });
+
+    ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(evt => {
+      holdRevealBtn.addEventListener(evt, hideSecretWord);
+    });
+    window.addEventListener('blur', hideSecretWord);
+
+    // Auch per Leertaste gedrückt halten in der Begriff-Phase
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Space' && screens.word.classList.contains('active') && !e.repeat) {
+        e.preventDefault();
+        showSecretWord();
+      }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.code === 'Space' && screens.word.classList.contains('active')) {
+        e.preventDefault();
+        hideSecretWord();
+      }
+    });
+
+    swapWordBtn.addEventListener('click', () => {
+      if (state.wordSwapUsed) return;
+      state.wordSwapUsed = true;
+      state.currentWord = drawWordFromCategory(state.currentCategory);
+      swapWordBtn.disabled = true;
+      swapWordBtn.textContent = '🔄 Anderes Wort (aufgebraucht)';
+      hideSecretWord();
+    });
+
+    toWheelBtn.addEventListener('click', () => {
+      hideSecretWord();
+      enterWheelPhase();
+    });
+
+    /* ==========================================================================
+       10. PHASE 4: SABOTAGE-ZUFALLSRAD (CHAOS-RAD)
+       ========================================================================== */
+    const wheelState = {
+      angle: 0,
+      velocity: 0,
+      spinning: false,
+      hasSpun: false,
+      lastSegmentIndex: -1,
+      rafId: null
+    };
+
+    function drawWheel() {
+      const size = wheelCanvas.width;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size / 2 - 14;
+      const segCount = SABOTAGE_MODES.length;
+      const segAngle = (Math.PI * 2) / segCount;
+
+      wheelCtx.clearRect(0, 0, size, size);
+
+      wheelCtx.save();
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, radius + 8, 0, Math.PI * 2);
+      wheelCtx.fillStyle = '#1e2740';
+      wheelCtx.fill();
+      wheelCtx.lineWidth = 4;
+      wheelCtx.strokeStyle = 'rgba(255,255,255,0.25)';
+      wheelCtx.stroke();
+      wheelCtx.restore();
+
+      for (let i = 0; i < segCount; i++) {
+        const mode = SABOTAGE_MODES[i];
+        const startA = wheelState.angle + i * segAngle;
+        const endA = startA + segAngle;
+
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(cx, cy);
+        wheelCtx.arc(cx, cy, radius, startA, endA);
+        wheelCtx.closePath();
+        wheelCtx.fillStyle = mode.color;
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 3;
+        wheelCtx.strokeStyle = '#090d16';
+        wheelCtx.stroke();
+
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(startA + segAngle / 2);
+        wheelCtx.textAlign = 'right';
+        wheelCtx.textBaseline = 'middle';
+
+        wheelCtx.font = '32px sans-serif';
+        wheelCtx.fillText(mode.icon, radius - 18, 0);
+
+        wheelCtx.fillStyle = '#ffffff';
+        wheelCtx.font = '800 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        wheelCtx.shadowColor = 'rgba(0,0,0,0.65)';
+        wheelCtx.shadowBlur = 4;
+        wheelCtx.fillText(mode.shortName, radius - 60, 0);
+        wheelCtx.restore();
+      }
+
+      wheelCtx.save();
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, 40, 0, Math.PI * 2);
+      wheelCtx.fillStyle = '#0f172a';
+      wheelCtx.fill();
+      wheelCtx.lineWidth = 5;
+      wheelCtx.strokeStyle = '#fbbf24';
+      wheelCtx.stroke();
+      wheelCtx.fillStyle = '#ffffff';
+      wheelCtx.font = '900 22px sans-serif';
+      wheelCtx.textAlign = 'center';
+      wheelCtx.textBaseline = 'middle';
+      wheelCtx.fillText('⚡', cx, cy + 1);
+      wheelCtx.restore();
+    }
+
+    function enterWheelPhase() {
+      if (wheelState.rafId) cancelAnimationFrame(wheelState.rafId);
+      wheelState.spinning = false;
+      wheelState.hasSpun = false;
+      wheelState.lastSegmentIndex = getSegmentUnderTopPointer(wheelState.angle, SABOTAGE_MODES.length);
+
+      modeResultIcon.textContent = '🎲';
+      modeResultTitle.textContent = 'Bereit fürs Chaos?';
+      modeResultDesc.textContent = 'Drehe das Rad, um den Sabotage-Modus für diese Runde auszulosen!';
+      modeWarningBox.style.display = 'none';
+
+      spinWheelBtn.style.display = 'inline-flex';
+      spinWheelBtn.disabled = false;
+      startRoundBtn.style.display = 'none';
+
+      drawWheel();
+      showScreen('wheel');
+    }
+
+    function spinWheel() {
+      if (wheelState.spinning || wheelState.hasSpun) return;
+      wheelState.spinning = true;
+      spinWheelBtn.disabled = true;
+
+      wheelState.velocity = 0.38 + Math.random() * 0.24;
+      const friction = 0.985;
+
+      function animateWheel() {
+        wheelState.angle += wheelState.velocity;
+        wheelState.velocity *= friction;
+
+        const currentSeg = getSegmentUnderTopPointer(wheelState.angle, SABOTAGE_MODES.length);
+        if (currentSeg !== wheelState.lastSegmentIndex) {
+          wheelState.lastSegmentIndex = currentSeg;
+          SoundFX.wheelTick();
+          wheelPointer.classList.add('tick');
+          setTimeout(() => wheelPointer.classList.remove('tick'), 65);
+        }
+
+        drawWheel();
+
+        if (wheelState.velocity > 0.0022) {
+          wheelState.rafId = requestAnimationFrame(animateWheel);
+        } else {
+          wheelState.spinning = false;
+          wheelState.hasSpun = true;
+          const winnerIndex = getSegmentUnderTopPointer(wheelState.angle, SABOTAGE_MODES.length);
+          const chosenMode = SABOTAGE_MODES[winnerIndex];
+          state.currentMode = chosenMode;
+
+          SoundFX.wheelStop();
+          modeResultIcon.textContent = chosenMode.icon;
+          modeResultTitle.textContent = chosenMode.name;
+          modeResultDesc.textContent = chosenMode.desc;
+
+          if (chosenMode.warning) {
+            modeWarningBox.textContent = chosenMode.warning;
+            modeWarningBox.style.display = 'block';
+          } else {
+            modeWarningBox.style.display = 'none';
+          }
+
+          spinWheelBtn.style.display = 'none';
+          startRoundBtn.style.display = 'inline-flex';
+        }
+      }
+
+      wheelState.rafId = requestAnimationFrame(animateWheel);
+    }
+
+    spinWheelBtn.addEventListener('click', spinWheel);
+    wheelCanvas.addEventListener('click', spinWheel);
+    startRoundBtn.addEventListener('click', enterDrawPhase);
+
+    /* ==========================================================================
+       11. PHASE 5: ZEICHEN-PHASE & ALLE 8 SABOTAGE-MODI
+       ========================================================================== */
+    function drawMirrorAxis() {
+      drawCtx.save();
+      drawCtx.strokeStyle = 'rgba(236, 72, 153, 0.35)';
+      drawCtx.lineWidth = 3;
+      drawCtx.setLineDash([12, 10]);
+      drawCtx.beginPath();
+      drawCtx.moveTo(drawCanvas.width / 2, 0);
+      drawCtx.lineTo(drawCanvas.width / 2, drawCanvas.height);
+      drawCtx.stroke();
+      drawCtx.restore();
+    }
+
+    function resetCanvasWhite(includeMirrorGuide = false) {
+      drawCtx.save();
+      drawCtx.globalAlpha = 1;
+      drawCtx.fillStyle = '#ffffff';
+      drawCtx.fillRect(0, 0, drawCanvas.width, drawCanvas.height);
+      drawCtx.restore();
+      if (includeMirrorGuide && state.currentMode.id === 'mirror') {
+        drawMirrorAxis();
+      }
+    }
+
+    function updateSabotageLiveBadge() {
+      const m = state.currentMode.id;
+      drawModeStatus.classList.remove('locked');
+
+      if (m === 'invisible') {
+        drawModeStatus.textContent = 'Verblasst nach 2s';
+      } else if (m === 'mirror') {
+        drawModeStatus.textContent = 'Horizontal gespiegelt';
+      } else if (m === 'earthquake') {
+        drawModeStatus.textContent = '±12 px Zittern';
+      } else if (m === 'max8') {
+        const left = Math.max(0, 8 - state.strokesUsed);
+        if (left === 0) {
+          drawModeStatus.textContent = '0 / 8 – Gesperrt!';
+          drawModeStatus.classList.add('locked');
+        } else {
+          drawModeStatus.textContent = `Noch ${left} / 8 Striche`;
+        }
+      } else if (m === 'onestroke') {
+        if (state.canvasLocked) {
+          drawModeStatus.textContent = 'Abgesetzt – Gesperrt!';
+          drawModeStatus.classList.add('locked');
+        } else {
+          drawModeStatus.textContent = 'Stift nicht absetzen!';
+        }
+      } else if (m === 'giant') {
+        drawModeStatus.textContent = '40 px gesperrt';
+      } else if (m === 'rainbow') {
+        drawModeStatus.textContent = 'Farb- & Größen-Chaos';
+      } else {
+        drawModeStatus.textContent = 'Keine Sabotage';
+      }
+    }
+
+    function configureToolsForMode() {
+      const m = state.currentMode.id;
+      state.isEraser = false;
+      eraserBtn.classList.remove('active');
+
+      // Radiergummi deaktiviert bei: max8, onestroke, giant
+      eraserBtn.disabled = (m === 'max8' || m === 'onestroke' || m === 'giant');
+      // „Alles löschen“ deaktiviert bei: max8, onestroke
+      clearCanvasBtn.disabled = (m === 'max8' || m === 'onestroke');
+      // Pinselgröße deaktiviert bei: giant, rainbow
+      sizeBtns.forEach(btn => btn.disabled = (m === 'giant' || m === 'rainbow'));
+      // Farben deaktiviert bei: rainbow
+      colorSwatches.forEach(sw => sw.disabled = (m === 'rainbow'));
+    }
+
+    function enterDrawPhase() {
+      const team = state.teams[state.currentTeamIndex];
+      const catMeta = CATEGORY_META[state.currentCategory];
+
+      state.roundEnded = false;
+      state.isDrawing = false;
+      state.activePointerId = null;
+      state.strokesUsed = 0;
+      state.canvasLocked = false;
+      state.lastPoint = null;
+      state.invisibleStrokes = [];
+      state.rainbowHue = 0;
+      state.rainbowPhase = 0;
+      state.timerRemaining = state.roundDuration;
+
+      stopRoundTimersAndLoops();
+
+      drawTeamDot.style.background = team.color;
+      drawTeamDot.style.color = team.color;
+      drawTeamName.textContent = team.name;
+      drawTeamName.style.color = team.color;
+      applyCategoryBadge(drawCatBadge, state.currentCategory, true);
+
+      drawModeIcon.textContent = state.currentMode.icon;
+      drawModeName.textContent = state.currentMode.name;
+      updateSabotageLiveBadge();
+
+      guessedBtn.textContent = `✅ Erraten! (${catMeta.pointLabel})`;
+
+      drawCanvas.classList.remove('locked');
+      resetCanvasWhite(true);
+      configureToolsForMode();
+
+      if (state.currentMode.id === 'invisible') {
+        startInvisibleInkLoop();
+      }
+
+      updateTimerUI();
+      state.timerInterval = setInterval(() => {
+        state.timerRemaining--;
+        updateTimerUI();
+
+        if (state.timerRemaining > 0 && state.timerRemaining <= 10) {
+          SoundFX.countdownTick(state.timerRemaining <= 3);
+        }
+
+        if (state.timerRemaining <= 0) {
+          handleTimeUp();
+        }
+      }, 1000);
+
+      showScreen('draw');
+    }
+
+    function updateTimerUI() {
+      timerDisplay.textContent = formatTime(Math.max(0, state.timerRemaining));
+      timerDisplay.classList.toggle('urgent', state.timerRemaining <= 10 && state.timerRemaining > 0);
+    }
+
+    function stopRoundTimersAndLoops() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      if (state.invisibleRafId) {
+        cancelAnimationFrame(state.invisibleRafId);
+        state.invisibleRafId = null;
+      }
+    }
+
+    function handleTimeUp() {
+      if (state.roundEnded) return;
+      state.roundEnded = true;
+      state.isDrawing = false;
+      state.canvasLocked = true;
+      drawCanvas.classList.add('locked');
+      stopRoundTimersAndLoops();
+      state.lastAwardedPoints = 0;
+      SoundFX.buzzer();
+      // Automatisch zur Auswertung wechseln
+      enterResultPhase('timeout');
+    }
+
+    function getCanvasCoords(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const scaleX = drawCanvas.width / rect.width;
+      const scaleY = drawCanvas.height / rect.height;
+      let x = (e.clientX - rect.left) * scaleX;
+      let y = (e.clientY - rect.top) * scaleY;
+
+      if (state.currentMode.id === 'mirror') {
+        x = drawCanvas.width - x;
+      }
+      if (state.currentMode.id === 'earthquake') {
+        x += (Math.random() * 24 - 12);
+        y += (Math.random() * 24 - 12);
+      }
+      return { x, y };
+    }
+
+    function getCurrentStrokeStyle() {
+      const m = state.currentMode.id;
+      if (state.isEraser) {
+        return { color: '#ffffff', width: Math.max(24, state.selectedSize * 2) };
+      }
+      if (m === 'giant') {
+        return { color: state.selectedColor, width: 40 };
+      }
+      if (m === 'rainbow') {
+        state.rainbowHue = (state.rainbowHue + 5) % 360;
+        state.rainbowPhase += 0.25;
+        const width = 17 + Math.sin(state.rainbowPhase) * 11;
+        return { color: `hsl(${state.rainbowHue}, 95%, 50%)`, width };
+      }
+      return { color: state.selectedColor, width: state.selectedSize };
+    }
+
+    function drawSegment(p1, p2, color, width, alpha = 1) {
+      drawCtx.save();
+      drawCtx.globalAlpha = alpha;
+      drawCtx.strokeStyle = color;
+      drawCtx.lineWidth = width;
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+      drawCtx.beginPath();
+      drawCtx.moveTo(p1.x, p1.y);
+      drawCtx.lineTo(p2.x, p2.y);
+      drawCtx.stroke();
+      drawCtx.restore();
+    }
+
+    function startInvisibleInkLoop() {
+      function renderInvisible() {
+        const now = performance.now();
+        resetCanvasWhite();
+
+        for (let i = 0; i < state.invisibleStrokes.length; i++) {
+          const seg = state.invisibleStrokes[i];
+          const age = now - seg.time;
+          if (age >= 2000) continue;
+          const alpha = Math.max(0, 1 - age / 2000);
+          drawSegment(seg.p1, seg.p2, seg.color, seg.width, alpha);
+        }
+
+        if (!state.roundEnded) {
+          state.invisibleRafId = requestAnimationFrame(renderInvisible);
+        }
+      }
+      state.invisibleRafId = requestAnimationFrame(renderInvisible);
+    }
+
+    drawCanvas.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (state.roundEnded || state.canvasLocked || state.isDrawing) return;
+
+      state.isDrawing = true;
+      state.activePointerId = e.pointerId;
+      if (drawCanvas.setPointerCapture) {
+        try { drawCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      const pt = getCanvasCoords(e);
+      state.lastPoint = pt;
+      const style = getCurrentStrokeStyle();
+      const tinyEnd = { x: pt.x + 0.1, y: pt.y + 0.1 };
+
+      if (state.currentMode.id === 'invisible') {
+        state.invisibleStrokes.push({ p1: pt, p2: tinyEnd, color: style.color, width: style.width, time: performance.now() });
+      } else {
+        drawSegment(pt, tinyEnd, style.color, style.width, 1);
+      }
+    });
+
+    drawCanvas.addEventListener('pointermove', e => {
+      if (!state.isDrawing || e.pointerId !== state.activePointerId) return;
+      e.preventDefault();
+      if (state.roundEnded || state.canvasLocked) return;
+
+      const pt = getCanvasCoords(e);
+      const style = getCurrentStrokeStyle();
+
+      if (state.currentMode.id === 'invisible') {
+        state.invisibleStrokes.push({ p1: state.lastPoint, p2: pt, color: style.color, width: style.width, time: performance.now() });
+      } else {
+        drawSegment(state.lastPoint, pt, style.color, style.width, 1);
+      }
+      state.lastPoint = pt;
+    });
+
+    function finishStroke(e) {
+      if (!state.isDrawing || e.pointerId !== state.activePointerId) return;
+      state.isDrawing = false;
+      state.activePointerId = null;
+      state.lastPoint = null;
+
+      if (state.currentMode.id === 'max8') {
+        state.strokesUsed++;
+        if (state.strokesUsed >= 8) {
+          state.canvasLocked = true;
+          drawCanvas.classList.add('locked');
+        }
+        updateSabotageLiveBadge();
+      }
+
+      if (state.currentMode.id === 'onestroke') {
+        state.canvasLocked = true;
+        drawCanvas.classList.add('locked');
+        updateSabotageLiveBadge();
+      }
+    }
+
+    drawCanvas.addEventListener('pointerup', finishStroke);
+    drawCanvas.addEventListener('pointercancel', finishStroke);
+
+    colorSwatches.forEach(swatch => {
+      swatch.addEventListener('click', () => {
+        if (swatch.disabled) return;
+        state.selectedColor = swatch.dataset.color;
+        state.isEraser = false;
+        eraserBtn.classList.remove('active');
+        colorSwatches.forEach(s => s.classList.remove('active'));
+        swatch.classList.add('active');
+      });
+    });
+
+    sizeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        state.selectedSize = parseInt(btn.dataset.size, 10);
+        sizeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    eraserBtn.addEventListener('click', () => {
+      if (eraserBtn.disabled) return;
+      state.isEraser = !state.isEraser;
+      eraserBtn.classList.toggle('active', state.isEraser);
+    });
+
+    clearCanvasBtn.addEventListener('click', () => {
+      if (clearCanvasBtn.disabled || state.roundEnded) return;
+      resetCanvasWhite(true);
+      if (state.currentMode.id === 'invisible') {
+        state.invisibleStrokes = [];
+      }
+    });
+
+    guessedBtn.addEventListener('click', () => {
+      if (state.roundEnded) return;
+      state.roundEnded = true;
+      stopRoundTimersAndLoops();
+
+      const pts = CATEGORY_META[state.currentCategory].points;
+      state.lastAwardedPoints = pts;
+      state.teams[state.currentTeamIndex].score += pts;
+      SoundFX.fanfare(pts);
+      renderGlobalScoreboard(state.currentTeamIndex, pts);
+      enterResultPhase('guessed');
+    });
+
+    skipBtn.addEventListener('click', () => {
+      if (state.roundEnded) return;
+      state.roundEnded = true;
+      state.lastAwardedPoints = 0;
+      stopRoundTimersAndLoops();
+      SoundFX.skip();
+      enterResultPhase('skipped');
+    });
+
+    /* ==========================================================================
+       12. PHASE 6: AUSWERTUNG & SCOREBOARD
+       ========================================================================== */
+    function enterResultPhase(outcome) {
+      const team = state.teams[state.currentTeamIndex];
+      const catMeta = CATEGORY_META[state.currentCategory];
+
+      resultBanner.classList.remove('win', 'lose');
+      if (outcome === 'guessed') {
+        resultBanner.classList.add('win');
+        resultBanner.textContent = `🎉 Erraten! ${catMeta.pointLabel} für ${team.name}`;
+      } else if (outcome === 'timeout') {
+        resultBanner.classList.add('lose');
+        resultBanner.textContent = '⏰ Zeit abgelaufen! Keine Punkte in dieser Runde.';
+      } else {
+        resultBanner.classList.add('lose');
+        resultBanner.textContent = '⏭️ Übersprungen! Keine Punkte in dieser Runde.';
+      }
+
+      applyCategoryBadge(resultCatBadge, state.currentCategory, true);
+      resultWordDisplay.textContent = state.currentWord;
+
+      // Bei „Unsichtbare Tinte“ alle Striche voll sichtbar rendern
+      if (state.currentMode.id === 'invisible') {
+        resetCanvasWhite();
+        state.invisibleStrokes.forEach(seg => {
+          drawSegment(seg.p1, seg.p2, seg.color, seg.width, 1);
+        });
+        invisibleRevealedTag.style.display = 'inline-block';
+      } else {
+        invisibleRevealedTag.style.display = 'none';
+      }
+
+      resultArtworkImg.src = drawCanvas.toDataURL('image/png');
+
+      scoreboardList.innerHTML = '';
+      const sortedTeams = [...state.teams].sort((a, b) => b.score - a.score);
+      sortedTeams.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'score-row';
+        row.style.setProperty('--team-color', t.color);
+        row.innerHTML = `
+          <span>${escapeHtml(t.name)}</span>
+          <span class="score-points">${t.score} Pkt.</span>
+        `;
+        scoreboardList.appendChild(row);
+      });
+
+      state.lastOutcome = outcome;
+      const undoBtn = document.getElementById('undo-point-btn');
+      if (undoBtn) {
+        undoBtn.style.display = (outcome === 'guessed' && state.lastAwardedPoints > 0) ? 'inline-flex' : 'none';
+      }
+      showScreen('result');
+    }
+
+    nextRoundBtn.addEventListener('click', () => {
+      state.currentTeamIndex = (state.currentTeamIndex + 1) % state.teams.length;
+      if (state.currentTeamIndex === 0) {
+        state.currentRound++;
+      }
+      enterCategoryPhase();
+    });
+
+    newGameBtn.addEventListener('click', () => confirmModal.classList.add('visible'));
+    modalCancelBtn.addEventListener('click', () => confirmModal.classList.remove('visible'));
+    modalConfirmBtn.addEventListener('click', () => {
+      confirmModal.classList.remove('visible');
+      stopRoundTimersAndLoops();
+      if (catWheelState.rafId) cancelAnimationFrame(catWheelState.rafId);
+      if (wheelState.rafId) cancelAnimationFrame(wheelState.rafId);
+      state.inGame = false;
+      state.teams.forEach(t => t.score = 0);
+      renderTeamInputs();
+      updateWordStatsBar();
+      showScreen('setup');
+    });
+
+    /* ==========================================================================
+       13. ONLINE-MEHRSPIELERMODUS (PEERJS + QR-CODE + LIVE-ZEICHNEN)
+       ========================================================================== */
+    const urlParams = new URLSearchParams(window.location.search);
+    const joinCodeParam = (urlParams.get('join') || '').trim().toUpperCase();
+
+    const toastBox = document.getElementById('toast-box');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastBox.textContent = msg;
+      toastBox.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBox.classList.remove('visible'), 3000);
+    }
+
+    // Undo-Button in Auswertung
+    const undoPointBtn = document.getElementById('undo-point-btn');
+    if (undoPointBtn) {
+      undoPointBtn.addEventListener('click', () => {
+        if (state.lastAwardedPoints > 0) {
+          const team = state.teams[state.currentTeamIndex];
+          team.score = Math.max(0, team.score - state.lastAwardedPoints);
+          state.lastAwardedPoints = 0;
+          undoPointBtn.style.display = 'none';
+          resultBanner.classList.remove('win');
+          resultBanner.classList.add('lose');
+          resultBanner.textContent = `↩ Punkt für ${team.name} rückgängig gemacht.`;
+          renderGlobalScoreboard();
+          // Scoreboard-Liste im Result-Screen aktualisieren
+          scoreboardList.innerHTML = '';
+          [...state.teams].sort((a, b) => b.score - a.score).forEach(t => {
+            const row = document.createElement('div');
+            row.className = 'score-row';
+            row.style.setProperty('--team-color', t.color);
+            row.innerHTML = `<span>${escapeHtml(t.name)}</span><span class="score-points">${t.score} Pkt.</span>`;
+            scoreboardList.appendChild(row);
+          });
+          broadcastMpState();
+          showToast('Punkt rückgängig gemacht!');
+        }
+      });
+    }
+
+    const mp = {
+      active: false,
+      roomCode: '',
+      peer: null,
+      allConns: new Map(),     // peerId -> conn (auch vor JOIN für sofortigen Team-Sync)
+      players: new Map(),      // peerId -> { conn, name, teamIdx }
+      drawerPeerId: null,
+      recentGuesses: []
+    };
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getJoinUrl(code) {
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?join=${encodeURIComponent(code)}`;
+    }
+
+    function getPublicStateForClients() {
+      const playersArr = [];
+      mp.players.forEach((p, pid) => {
+        playersArr.push({ peerId: pid, name: p.name, teamIdx: p.teamIdx });
+      });
+      const drawerInfo = mp.drawerPeerId ? mp.players.get(mp.drawerPeerId) : null;
+      return {
+        type: 'STATE',
+        inGame: state.inGame,
+        screen: state.currentScreen,
+        teams: state.teams.map(t => ({ name: t.name.trim() || 'Team', color: t.color, score: t.score })),
+        currentRound: state.currentRound,
+        currentTeamIndex: state.currentTeamIndex,
+        categoryMode: state.categoryMode,
+        currentCategory: state.currentCategory,
+        categoryMeta: CATEGORY_META[state.currentCategory],
+        wordSwapUsed: state.wordSwapUsed,
+        currentMode: state.currentMode,
+        wheelHasSpun: wheelState.hasSpun,
+        catWheelHasSpun: catWheelState.hasSpun,
+        timerRemaining: state.timerRemaining,
+        roundEnded: state.roundEnded,
+        strokesUsed: state.strokesUsed,
+        canvasLocked: state.canvasLocked,
+        lastOutcome: state.lastOutcome,
+        revealedWord: state.currentScreen === 'result' ? state.currentWord : null,
+        drawerPeerId: mp.drawerPeerId,
+        drawerName: drawerInfo ? drawerInfo.name : null,
+        players: playersArr
+      };
+    }
+
+    function sendSecretWordToDrawer() {
+      if (!mp.active || !mp.drawerPeerId) return;
+      const d = mp.players.get(mp.drawerPeerId);
+      if (d && d.conn && d.conn.open) {
+        try {
+          d.conn.send({
+            type: 'SECRET_WORD',
+            word: state.currentWord,
+            category: state.currentCategory,
+            wordSwapUsed: state.wordSwapUsed
+          });
+        } catch (_) {}
+      }
+    }
+
+    function broadcastMpState() {
+      if (!mp.active) return;
+      const payload = getPublicStateForClients();
+      mp.allConns.forEach(conn => {
+        try {
+          if (conn && conn.open) conn.send(payload);
+        } catch (_) {}
+      });
+      updateMpHostUI();
+    }
+
+    function addGuessBubble(playerName, teamColor, text, isHit) {
+      const ticker = document.getElementById('guess-ticker');
+      if (!ticker) return;
+      const bubble = document.createElement('div');
+      bubble.className = 'guess-bubble' + (isHit ? ' is-hit' : '');
+      bubble.style.setProperty('--team-color', teamColor);
+      bubble.textContent = isHit
+        ? `🎯 ${playerName} hat „${text}“ getippt!`
+        : `${playerName}: ${text}`;
+      ticker.prepend(bubble);
+      while (ticker.children.length > 4) {
+        ticker.removeChild(ticker.lastChild);
+      }
+      setTimeout(() => {
+        if (bubble.parentNode) bubble.remove();
+      }, isHit ? 9000 : 5500);
+    }
+
+    function updateMpHostUI() {
+      const openBtn = document.getElementById('mp-open-btn');
+      const countEl = document.getElementById('mp-header-count');
+      const bannerCat = document.getElementById('mp-banner-cat');
+      const bannerWord = document.getElementById('mp-banner-word');
+      const beamerWarn = document.getElementById('beamer-warning');
+
+      openBtn.classList.toggle('is-online', mp.active);
+      countEl.style.display = mp.active ? 'inline-block' : 'none';
+      countEl.textContent = String(mp.players.size);
+
+      if (!mp.active) {
+        if (bannerCat) bannerCat.classList.remove('visible');
+        if (bannerWord) bannerWord.classList.remove('visible');
+        if (beamerWarn) beamerWarn.textContent = '🙈 Alle anderen bitte wegschauen!';
+        return;
+      }
+
+      // Roster im Modal aktualisieren
+      const rosterEl = document.getElementById('mp-teams-roster');
+      if (rosterEl) {
+        rosterEl.innerHTML = '';
+        state.teams.forEach((t, idx) => {
+          const teamPlayers = [];
+          mp.players.forEach((p, pid) => {
+            if (p.teamIdx === idx) teamPlayers.push({ peerId: pid, ...p });
+          });
+          const box = document.createElement('div');
+          box.className = 'mp-roster-box';
+          box.style.setProperty('--team-color', t.color);
+          const chipsHtml = teamPlayers.length === 0
+            ? '<span style="font-size:0.78rem; color:var(--text-muted);">Noch niemand</span>'
+            : teamPlayers.map(p => `<span class="mp-player-chip ${p.peerId === mp.drawerPeerId ? 'is-drawer' : ''}">${p.peerId === mp.drawerPeerId ? '🎨 ' : ''}${escapeHtml(p.name)}</span>`).join('');
+          box.innerHTML = `
+            <div class="mp-roster-title">${escapeHtml(t.name.trim() || ('Team ' + (idx + 1)))} (${teamPlayers.length})</div>
+            <div class="mp-player-chips">${chipsHtml}</div>
+          `;
+          rosterEl.appendChild(box);
+        });
+      }
+
+      const activeTeam = state.teams[state.currentTeamIndex] || state.teams[0];
+      const drawerInfo = mp.drawerPeerId ? mp.players.get(mp.drawerPeerId) : null;
+
+      if (bannerCat) {
+        bannerCat.classList.add('visible');
+        bannerCat.innerHTML = `<span>📱 Raum <strong>${mp.roomCode}</strong> · ${mp.players.size} Spieler verbunden</span><span>${escapeHtml(activeTeam.name)} kann am Beamer oder Handy wählen</span>`;
+      }
+
+      if (bannerWord) {
+        bannerWord.classList.add('visible');
+        if (drawerInfo) {
+          bannerWord.innerHTML = `<span>🎨 <strong>${escapeHtml(drawerInfo.name)}</strong> sieht den Begriff geheim auf dem Handy!</span><button type="button" id="mp-reset-drawer-btn" class="header-btn" style="padding:4px 10px; font-size:0.78rem;">Zeichner wechseln</button>`;
+          if (beamerWarn) beamerWarn.textContent = `📱 ${drawerInfo.name} hat das geheime Wort auf dem Handy – niemand muss wegschauen!`;
+          const rst = document.getElementById('mp-reset-drawer-btn');
+          if (rst) {
+            rst.addEventListener('click', () => {
+              mp.drawerPeerId = null;
+              broadcastMpState();
+            });
+          }
+        } else {
+          bannerWord.innerHTML = `<span>📱 Warte darauf, dass jemand aus <strong>${escapeHtml(activeTeam.name)}</strong> am Handy „Ich zeichne!“ tippt (oder am Beamer spielen).</span><span>Code: ${mp.roomCode}</span>`;
+          if (beamerWarn) beamerWarn.textContent = '🙈 Alle anderen wegschauen – oder am Handy auf „Ich zeichne!“ tippen!';
+        }
+      }
+    }
+
+    function handleRemoteDrawEvent(msg) {
+      if (state.currentScreen !== 'draw' || state.roundEnded) return;
+      if (msg.action === 'clear') {
+        if (!clearCanvasBtn.disabled) {
+          resetCanvasWhite(true);
+          if (state.currentMode.id === 'invisible') state.invisibleStrokes = [];
+        }
+        return;
+      }
+      if (msg.action === 'stroke_end') {
+        if (state.currentMode.id === 'max8') {
+          state.strokesUsed++;
+          if (state.strokesUsed >= 8) {
+            state.canvasLocked = true;
+            drawCanvas.classList.add('locked');
+          }
+          updateSabotageLiveBadge();
+          broadcastMpState();
+        } else if (state.currentMode.id === 'onestroke') {
+          state.canvasLocked = true;
+          drawCanvas.classList.add('locked');
+          updateSabotageLiveBadge();
+          broadcastMpState();
+        }
+        return;
+      }
+      if (msg.action === 'segment' && !state.canvasLocked) {
+        const p1 = { x: Number(msg.x1), y: Number(msg.y1) };
+        const p2 = { x: Number(msg.x2), y: Number(msg.y2) };
+        const color = String(msg.color || '#111827');
+        const width = Math.max(2, Math.min(60, Number(msg.width) || 12));
+        if (state.currentMode.id === 'invisible') {
+          state.invisibleStrokes.push({ p1, p2, color, width, time: performance.now() });
+        } else {
+          drawSegment(p1, p2, color, width, 1);
+        }
+      }
+    }
+
+    function startMultiplayerHost() {
+      if (typeof Peer === 'undefined') {
+        showToast('PeerJS konnte nicht geladen werden (Internetverbindung nötig).');
+        return;
+      }
+      if (mp.active) return;
+
+      mp.roomCode = generateRoomCode();
+      const statusEl = document.getElementById('mp-conn-status');
+      document.getElementById('mp-lobby-inactive').style.display = 'none';
+      document.getElementById('mp-lobby-active').style.display = 'flex';
+      document.getElementById('mp-room-code-display').textContent = mp.roomCode;
+      statusEl.textContent = '⏳ Erstelle Online-Raum...';
+
+      const qrContainer = document.getElementById('mp-qr-container');
+      qrContainer.innerHTML = '';
+      const joinUrl = getJoinUrl(mp.roomCode);
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: joinUrl,
+          width: 192,
+          height: 192,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        qrContainer.innerHTML = `<div style="font-size:0.75rem; word-break:break-all;">${escapeHtml(joinUrl)}</div>`;
+      }
+
+      mp.peer = new Peer(`mm-jk-${mp.roomCode}`);
+      mp.peer.on('open', () => {
+        mp.active = true;
+        statusEl.textContent = '✅ Raum ist online! Einfach QR-Code scannen.';
+        updateMpHostUI();
+        showToast(`Mehrspieler-Raum ${mp.roomCode} geöffnet!`);
+      });
+
+      mp.peer.on('connection', conn => {
+        mp.allConns.set(conn.peer, conn);
+        conn.on('open', () => {
+          try { conn.send(getPublicStateForClients()); } catch (_) {}
+        });
+
+        conn.on('data', msg => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'HELLO') {
+            try { conn.send(getPublicStateForClients()); } catch (_) {}
+          } else if (msg.type === 'JOIN') {
+            const name = String(msg.name || 'Spieler').trim().slice(0, 18) || 'Spieler';
+            let teamIdx = parseInt(msg.teamIdx, 10);
+            if (isNaN(teamIdx) || teamIdx < 0 || teamIdx >= state.teams.length) teamIdx = 0;
+            mp.players.set(conn.peer, { conn, name, teamIdx });
+            showToast(`${name} ist ${state.teams[teamIdx].name} beigetreten!`);
+            broadcastMpState();
+            if (mp.drawerPeerId === conn.peer) sendSecretWordToDrawer();
+          } else if (msg.type === 'CHOOSE_CATEGORY') {
+            const p = mp.players.get(conn.peer);
+            if (p && p.teamIdx === state.currentTeamIndex && state.currentScreen === 'category') {
+              if (state.categoryMode === 'choice' && CATEGORY_META[msg.category]) {
+                state.currentCategory = msg.category;
+                enterWordPhase();
+              } else if (state.categoryMode === 'wheel') {
+                if (msg.action === 'spin') spinCategoryWheel();
+                else if (msg.action === 'next' && catWheelState.hasSpun) enterWordPhase();
+              }
+            }
+          } else if (msg.type === 'CLAIM_DRAWER') {
+            const p = mp.players.get(conn.peer);
+            if (p && p.teamIdx === state.currentTeamIndex && (state.currentScreen === 'word' || state.currentScreen === 'wheel')) {
+              mp.drawerPeerId = conn.peer;
+              showToast(`🎨 ${p.name} zeichnet diese Runde!`);
+              sendSecretWordToDrawer();
+              broadcastMpState();
+            }
+          } else if (msg.type === 'SWAP_WORD') {
+            if (conn.peer === mp.drawerPeerId && state.currentScreen === 'word' && !state.wordSwapUsed) {
+              swapWordBtn.click();
+              sendSecretWordToDrawer();
+              broadcastMpState();
+            }
+          } else if (msg.type === 'TO_WHEEL') {
+            if (conn.peer === mp.drawerPeerId && state.currentScreen === 'word') {
+              toWheelBtn.click();
+            }
+          } else if (msg.type === 'SPIN_CHAOS_WHEEL') {
+            if (conn.peer === mp.drawerPeerId && state.currentScreen === 'wheel') {
+              spinWheel();
+            }
+          } else if (msg.type === 'START_DRAW_ROUND') {
+            if (conn.peer === mp.drawerPeerId && state.currentScreen === 'wheel' && wheelState.hasSpun) {
+              startRoundBtn.click();
+            }
+          } else if (msg.type === 'DRAW') {
+            if (conn.peer === mp.drawerPeerId) {
+              handleRemoteDrawEvent(msg);
+            }
+          } else if (msg.type === 'GUESS') {
+            const p = mp.players.get(conn.peer);
+            if (p && conn.peer !== mp.drawerPeerId && state.currentScreen === 'draw' && !state.roundEnded) {
+              const text = String(msg.text || '').trim().slice(0, 40);
+              if (!text) return;
+              const team = state.teams[p.teamIdx] || state.teams[0];
+              const isHit = text.toLowerCase() === state.currentWord.trim().toLowerCase();
+              addGuessBubble(p.name, team.color, text, isHit);
+              if (isHit) {
+                SoundFX.wheelStop();
+                showToast(`🎯 ${p.name} hat das Wort richtig getippt!`);
+              }
+            }
+          }
+        });
+
+        conn.on('close', () => {
+          mp.allConns.delete(conn.peer);
+          mp.players.delete(conn.peer);
+          if (mp.drawerPeerId === conn.peer) mp.drawerPeerId = null;
+          broadcastMpState();
+        });
+      });
+
+      mp.peer.on('error', err => {
+        statusEl.textContent = '⚠️ Verbindungsfehler: ' + (err.type || 'Unbekannt');
+      });
+    }
+
+    function stopMultiplayerHost() {
+      mp.allConns.forEach(c => { try { c.close(); } catch (_) {} });
+      mp.allConns.clear();
+      mp.players.clear();
+      mp.drawerPeerId = null;
+      if (mp.peer) {
+        try { mp.peer.destroy(); } catch (_) {}
+        mp.peer = null;
+      }
+      mp.active = false;
+      document.getElementById('mp-lobby-active').style.display = 'none';
+      document.getElementById('mp-lobby-inactive').style.display = 'flex';
+      updateMpHostUI();
+      showToast('Mehrspieler-Raum geschlossen.');
+    }
+
+    // Hook in Runden-Wechsel & Timer-Tick für Live-Sync
+    const _origEnterCategoryPhase = enterCategoryPhase;
+    enterCategoryPhase = function () {
+      mp.drawerPeerId = null;
+      const ticker = document.getElementById('guess-ticker');
+      if (ticker) ticker.innerHTML = '';
+      _origEnterCategoryPhase();
+      broadcastMpState();
+    };
+
+    const _origUpdateTimerUI = updateTimerUI;
+    updateTimerUI = function () {
+      _origUpdateTimerUI();
+      if (mp.active && state.currentScreen === 'draw') {
+        const tickMsg = { type: 'TIMER', timerRemaining: state.timerRemaining };
+        mp.allConns.forEach(c => { try { if (c && c.open) c.send(tickMsg); } catch (_) {} });
+      }
+    };
+
+    // Auch nach Stopp von Kategorie- & Chaos-Rad Zustand an Clients senden
+    const _origWheelStop = SoundFX.wheelStop;
+    SoundFX.wheelStop = function () {
+      _origWheelStop();
+      setTimeout(() => {
+        if (mp.active) broadcastMpState();
+      }, 60);
+    };
+
+    // Host-Modal-Events
+    const mpModal = document.getElementById('mp-modal');
+    document.getElementById('mp-open-btn').addEventListener('click', () => {
+      mpModal.classList.add('visible');
+      updateMpHostUI();
+    });
+    document.getElementById('mp-close-btn').addEventListener('click', () => mpModal.classList.remove('visible'));
+    document.getElementById('mp-continue-btn').addEventListener('click', () => mpModal.classList.remove('visible'));
+    document.getElementById('mp-start-room-btn').addEventListener('click', startMultiplayerHost);
+    document.getElementById('mp-stop-room-btn').addEventListener('click', stopMultiplayerHost);
+    document.getElementById('mp-copy-link-btn').addEventListener('click', () => {
+      const url = getJoinUrl(mp.roomCode);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Beitritts-Link kopiert!'));
+      } else {
+        showToast(url);
+      }
+    });
+
+    /* ==========================================================================
+       14. SMARTPHONE-CLIENT-ENGINE (?join=CODE)
+       ========================================================================== */
+    function initClientMode(roomCode) {
+      document.getElementById('global-header').style.display = 'none';
+      Object.values(screens).forEach(s => s.style.display = 'none');
+      const shell = document.getElementById('client-shell');
+      shell.classList.add('active');
+
+      const cState = {
+        connected: false,
+        joined: false,
+        myPeerId: '',
+        myName: localStorage.getItem('mm_player_name') || '',
+        myTeamIdx: 0,
+        conn: null,
+        hs: null,
+        secretWord: '',
+        // Lokales Zeichenpad
+        color: '#111827',
+        size: 12,
+        eraser: false,
+        drawing: false,
+        pointerId: null,
+        lastPt: null,
+        rainbowHue: 0,
+        rainbowPhase: 0,
+        canvasInitialized: false,
+        localStrokes: 0,
+        localLocked: false,
+        invisibleSegs: [],
+        invisibleRaf: null
+      };
+
+      function stopClientInvisibleLoop() {
+        if (cState.invisibleRaf) {
+          cancelAnimationFrame(cState.invisibleRaf);
+          cState.invisibleRaf = null;
+        }
+      }
+
+      function renderClient() {
+        if (!cState.connected) {
+          shell.innerHTML = `
+            <div class="client-card" style="text-align:center; margin-top:18vh;">
+              <div style="font-size:2.6rem;">📡</div>
+              <h2 style="font-size:1.35rem; font-weight:900;">Verbinde mit Raum ${escapeHtml(roomCode)}...</h2>
+              <p style="color:var(--text-muted); font-size:0.9rem;">Bitte kurz warten. Stelle sicher, dass der Raum am Beamer geöffnet ist.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const hs = cState.hs;
+        const teams = (hs && hs.teams && hs.teams.length >= 2)
+          ? hs.teams
+          : [{ name: 'Team 1', color: TEAM_COLORS[0], score: 0 }, { name: 'Team 2', color: TEAM_COLORS[1], score: 0 }];
+
+        if (cState.myTeamIdx >= teams.length) cState.myTeamIdx = 0;
+
+        if (!cState.joined) {
+          const teamBtns = teams.map((t, i) => `
+            <button type="button" class="client-team-btn ${cState.myTeamIdx === i ? 'selected' : ''}" data-pick-team="${i}" style="--team-color:${t.color};">
+              ${escapeHtml(t.name)}
+            </button>
+          `).join('');
+
+          shell.innerHTML = `
+            <div class="client-card" style="margin-top:5vh;">
+              <div style="text-align:center;">
+                <div class="title-glow" style="font-size:1.7rem; margin-bottom:2px;">Montagsmaler</div>
+                <div style="font-size:0.84rem; color:var(--text-muted); font-weight:800;">Raum ${escapeHtml(roomCode)}</div>
+              </div>
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:800; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Dein Name</label>
+                <input id="c-name-input" class="client-input" type="text" maxlength="18" placeholder="z. B. Mia" value="${escapeHtml(cState.myName)}">
+              </div>
+              <div>
+                <label style="display:block; font-size:0.8rem; font-weight:800; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Team wählen (${teams.length} Teams)</label>
+                <div class="client-team-grid">${teamBtns}</div>
+              </div>
+              <button id="c-join-btn" type="button" class="btn btn-warning btn-lg" style="width:100%;">🚀 Beitreten</button>
+            </div>
+          `;
+
+          document.getElementById('c-name-input').addEventListener('input', e => {
+            cState.myName = e.target.value;
+          });
+          shell.querySelectorAll('[data-pick-team]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              cState.myTeamIdx = parseInt(btn.dataset.pickTeam, 10);
+              renderClient();
+            });
+          });
+          document.getElementById('c-join-btn').addEventListener('click', () => {
+            const clean = cState.myName.trim();
+            if (!clean) {
+              showToast('Bitte gib deinen Namen ein!');
+              return;
+            }
+            localStorage.setItem('mm_player_name', clean);
+            cState.joined = true;
+            cState.conn.send({ type: 'JOIN', name: clean, teamIdx: cState.myTeamIdx });
+            renderClient();
+          });
+          return;
+        }
+
+        if (!hs) return;
+
+        const myTeam = teams[cState.myTeamIdx] || teams[0];
+        const activeTeam = teams[hs.currentTeamIndex] || teams[0];
+        const isMyTeamTurn = hs.currentTeamIndex === cState.myTeamIdx;
+        const isDrawer = hs.drawerPeerId === cState.myPeerId;
+
+        // Wenn Zeichen-Screen schon läuft und ich der Zeichner bin, Canvas nicht neu zerstören!
+        if (hs.screen === 'draw' && isDrawer && cState.canvasInitialized) {
+          const tEl = document.getElementById('c-draw-timer');
+          if (tEl) tEl.textContent = formatTime(Math.max(0, hs.timerRemaining));
+          const stEl = document.getElementById('c-draw-status');
+          if (stEl) {
+            if (hs.currentMode.id === 'max8') stEl.textContent = cState.localLocked ? '0 / 8 Gesperrt' : `Noch ${Math.max(0, 8 - cState.localStrokes)} / 8`;
+            else if (hs.currentMode.id === 'onestroke') stEl.textContent = cState.localLocked ? 'Gesperrt!' : 'Nicht absetzen!';
+          }
+          return;
+        }
+
+        stopClientInvisibleLoop();
+        cState.canvasInitialized = false;
+
+        let bodyHtml = '';
+
+        if (!hs.inGame || hs.screen === 'setup') {
+          bodyHtml = `
+            <div style="text-align:center; padding:18px 0;">
+              <div style="font-size:2.6rem; margin-bottom:8px;">⏳</div>
+              <h2 style="font-size:1.25rem; font-weight:900;">Verbunden mit ${escapeHtml(myTeam.name)}!</h2>
+              <p style="color:var(--text-muted); font-size:0.9rem; margin-top:6px;">Warte darauf, dass das Spiel am Beamer gestartet wird...</p>
+            </div>
+          `;
+        } else if (hs.screen === 'category') {
+          if (isMyTeamTurn) {
+            if (hs.categoryMode === 'choice') {
+              bodyHtml = `
+                <div style="text-align:center; font-weight:900; font-size:1.15rem; color:${myTeam.color};">🎯 Euer Team ist dran!</div>
+                <p style="text-align:center; font-size:0.88rem; color:var(--text-muted);">Wähle die Schwierigkeit für diese Runde:</p>
+                <button type="button" class="btn btn-success" data-c-cat="easy" style="width:100%;">🟢 Einfach (+1 Punkt)</button>
+                <button type="button" class="btn btn-warning" data-c-cat="medium" style="width:100%;">🟡 Mittel (+2 Punkte)</button>
+                <button type="button" class="btn btn-danger" data-c-cat="hard" style="width:100%;">🔴 Schwer (+3 Punkte)</button>
+              `;
+            } else {
+              bodyHtml = `
+                <div style="text-align:center; font-weight:900; font-size:1.15rem; color:${myTeam.color};">🎡 Kategorie-Rad</div>
+                ${hs.catWheelHasSpun
+                  ? `<div style="text-align:center; font-size:1.2rem; font-weight:900;">${hs.categoryMeta.icon} ${hs.categoryMeta.name} (${hs.categoryMeta.pointLabel})</div>
+                     <button type="button" id="c-cat-next" class="btn btn-primary btn-lg" style="width:100%;">➡️ Weiter zum Begriff</button>`
+                  : `<button type="button" id="c-cat-spin" class="btn btn-warning btn-lg" style="width:100%;">🎡 Kategorie-Rad drehen!</button>`
+                }
+              `;
+            }
+          } else {
+            bodyHtml = `
+              <div style="text-align:center; padding:18px 0;">
+                <div style="font-size:2.2rem; margin-bottom:6px;">🎯</div>
+                <div style="font-weight:900; color:${activeTeam.color};">${escapeHtml(activeTeam.name)} wählt die Kategorie...</div>
+              </div>
+            `;
+          }
+        } else if (hs.screen === 'word') {
+          if (isDrawer) {
+            bodyHtml = `
+              <div style="text-align:center; font-weight:900; color:#fbbf24;">🎨 DU ZEICHNEST DIESE RUNDE!</div>
+              <div class="client-secret-pill">
+                <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; font-weight:800;">Dein geheimer Begriff (${hs.categoryMeta.pointLabel})</div>
+                <div style="font-size:1.8rem; font-weight:900; color:#fff; margin-top:4px;">${escapeHtml(cState.secretWord || '...')}</div>
+              </div>
+              <button type="button" id="c-swap-word" class="btn btn-secondary" style="width:100%;" ${hs.wordSwapUsed ? 'disabled' : ''}>
+                🔄 Anderes Wort (${hs.wordSwapUsed ? 'aufgebraucht' : '1× verfügbar'})
+              </button>
+              <button type="button" id="c-to-wheel" class="btn btn-primary btn-lg" style="width:100%;">🎡 Weiter zum Chaos-Rad</button>
+            `;
+          } else if (isMyTeamTurn) {
+            if (!hs.drawerPeerId) {
+              bodyHtml = `
+                <div style="text-align:center; font-weight:900; color:${myTeam.color};">Euer Team ist dran!</div>
+                <p style="text-align:center; font-size:0.88rem; color:var(--text-muted);">Wer von euch möchte diese Runde zeichnen?</p>
+                <button type="button" id="c-claim-drawer" class="btn btn-warning btn-lg" style="width:100%;">🎨 Ich zeichne diese Runde!</button>
+              `;
+            } else {
+              bodyHtml = `
+                <div style="text-align:center; padding:16px 0;">
+                  <div style="font-size:2.2rem; margin-bottom:6px;">🤫</div>
+                  <div style="font-weight:900;">${escapeHtml(hs.drawerName)} schaut sich den Begriff an...</div>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">Gleich geht's los mit Raten!</div>
+                </div>
+              `;
+            }
+          } else {
+            bodyHtml = `
+              <div style="text-align:center; padding:16px 0;">
+                <div style="font-size:2.2rem; margin-bottom:6px;">⏳</div>
+                <div style="font-weight:900;">${escapeHtml(activeTeam.name)} bereitet sich vor...</div>
+              </div>
+            `;
+          }
+        } else if (hs.screen === 'wheel') {
+          if (isDrawer) {
+            bodyHtml = `
+              <div class="client-secret-pill" style="padding:7px 12px;">
+                <span style="font-size:0.78rem; color:var(--text-muted);">Begriff: </span>
+                <strong style="font-size:1.05rem;">${escapeHtml(cState.secretWord)}</strong>
+              </div>
+              <div style="text-align:center;">
+                <div style="font-size:2.8rem;">${hs.wheelHasSpun ? hs.currentMode.icon : '🎲'}</div>
+                <div style="font-size:1.25rem; font-weight:900; margin-top:4px;">${hs.wheelHasSpun ? escapeHtml(hs.currentMode.name) : 'Das Chaos-Rad'}</div>
+                <p style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">${hs.wheelHasSpun ? escapeHtml(hs.currentMode.desc) : 'Drehe das Rad für deinen Sabotage-Modus!'}</p>
+              </div>
+              ${hs.wheelHasSpun
+                ? `<button type="button" id="c-start-draw" class="btn btn-success btn-lg" style="width:100%;">🎨 Runde starten &amp; zeichnen!</button>`
+                : `<button type="button" id="c-spin-chaos" class="btn btn-warning btn-lg" style="width:100%;">⚡ Chaos-Rad drehen!</button>`
+              }
+            `;
+          } else {
+            bodyHtml = `
+              <div style="text-align:center; padding:16px 0;">
+                <div style="font-size:2.6rem;">${hs.wheelHasSpun ? hs.currentMode.icon : '🎡'}</div>
+                <div style="font-weight:900; font-size:1.15rem; margin-top:6px;">${hs.wheelHasSpun ? escapeHtml(hs.currentMode.name) : 'Chaos-Rad wird gedreht...'}</div>
+                <p style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">${hs.wheelHasSpun ? escapeHtml(hs.currentMode.desc) : 'Schau auf den Beamer!'}</p>
+              </div>
+            `;
+          }
+        } else if (hs.screen === 'draw') {
+          if (isDrawer) {
+            const m = hs.currentMode.id;
+            const disColor = m === 'rainbow' ? 'disabled' : '';
+            const disSize = (m === 'giant' || m === 'rainbow') ? 'disabled' : '';
+            const disEraser = (m === 'max8' || m === 'onestroke' || m === 'giant') ? 'disabled' : '';
+            const disClear = (m === 'max8' || m === 'onestroke') ? 'disabled' : '';
+
+            bodyHtml = `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                <div style="font-weight:900; font-size:1.05rem; color:#fde047;">🎨 ${escapeHtml(cState.secretWord)}</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span id="c-draw-status" class="sabotage-live-status" style="font-size:0.78rem;">${hs.currentMode.icon} ${escapeHtml(hs.currentMode.shortName)}</span>
+                  <span id="c-draw-timer" style="font-weight:900; font-size:1.15rem; font-variant-numeric:tabular-nums;">${formatTime(hs.timerRemaining)}</span>
+                </div>
+              </div>
+              <div class="client-canvas-wrap">
+                <canvas id="client-draw-canvas" width="1200" height="720"></canvas>
+              </div>
+              <div class="client-tools-row">
+                ${['#111827','#ef4444','#2563eb','#16a34a','#f97316','#9333ea'].map(col => `
+                  <button type="button" class="color-swatch c-swatch ${cState.color === col ? 'active' : ''}" data-c-col="${col}" style="width:30px; height:30px; background:${col};" ${disColor}></button>
+                `).join('')}
+              </div>
+              <div class="client-tools-row">
+                <button type="button" class="tool-btn c-size ${cState.size === 5 ? 'active' : ''}" data-c-size="5" ${disSize}>Klein</button>
+                <button type="button" class="tool-btn c-size ${cState.size === 12 ? 'active' : ''}" data-c-size="12" ${disSize}>Mittel</button>
+                <button type="button" class="tool-btn c-size ${cState.size === 24 ? 'active' : ''}" data-c-size="24" ${disSize}>Groß</button>
+                <button type="button" id="c-eraser" class="tool-btn" ${disEraser}>🧽</button>
+                <button type="button" id="c-clear" class="tool-btn" ${disClear}>🗑️</button>
+              </div>
+            `;
+          } else {
+            bodyHtml = `
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-weight:900; color:${activeTeam.color};">${escapeHtml(activeTeam.name)} zeichnet</span>
+                <span id="c-guess-timer" style="font-size:1.3rem; font-weight:900; font-variant-numeric:tabular-nums;">${formatTime(hs.timerRemaining)}</span>
+              </div>
+              <div style="text-align:center; background:rgba(11,15,28,0.65); padding:10px; border-radius:12px; font-size:0.9rem;">
+                Modus: <strong>${hs.currentMode.icon} ${escapeHtml(hs.currentMode.name)}</strong>
+              </div>
+              <form id="c-guess-form" style="display:flex; gap:8px;">
+                <input id="c-guess-input" class="client-input" type="text" placeholder="Tipp an Beamer senden..." autocomplete="off" maxlength="40">
+                <button type="submit" class="btn btn-primary" style="padding:10px 16px;">Senden</button>
+              </form>
+              <p style="font-size:0.8rem; color:var(--text-muted); text-align:center;">Du kannst einfach laut mitraten oder deinen Tipp hier direkt auf den Beamer schicken!</p>
+            `;
+          }
+        } else if (hs.screen === 'result') {
+          bodyHtml = `
+            <div style="text-align:center; padding:10px 0;">
+              <div style="font-size:2.4rem;">${hs.lastOutcome === 'guessed' ? '🎉' : '⏰'}</div>
+              <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">Gesuchter Begriff:</div>
+              <div style="font-size:1.7rem; font-weight:900; color:#fde047; margin:4px 0 12px;">${escapeHtml(hs.revealedWord || '—')}</div>
+              <div style="display:flex; flex-direction:column; gap:6px; text-align:left;">
+                ${[...teams].sort((a, b) => b.score - a.score).map(t => `
+                  <div style="display:flex; justify-content:space-between; background:rgba(11,15,28,0.7); border-left:4px solid ${t.color}; padding:8px 12px; border-radius:8px; font-weight:800;">
+                    <span>${escapeHtml(t.name)}</span>
+                    <span style="color:#fde047;">${t.score} Pkt.</span>
+                  </div>
+                `).join('')}
+              </div>
+              <p style="font-size:0.8rem; color:var(--text-muted); margin-top:12px;">Warte auf die nächste Runde am Beamer...</p>
+            </div>
+          `;
+        }
+
+        shell.innerHTML = `
+          <div class="client-topbar">
+            <span style="color:${myTeam.color};">● ${escapeHtml(myTeam.name)} (${escapeHtml(cState.myName)})</span>
+            <button type="button" id="c-change-team" class="header-btn" style="padding:4px 10px; font-size:0.76rem;">Team wechseln</button>
+          </div>
+          <div class="client-card">
+            ${bodyHtml}
+          </div>
+        `;
+
+        // Events binden
+        document.getElementById('c-change-team').addEventListener('click', () => {
+          cState.joined = false;
+          cState.canvasInitialized = false;
+          stopClientInvisibleLoop();
+          renderClient();
+        });
+
+        shell.querySelectorAll('[data-c-cat]').forEach(btn => {
+          btn.addEventListener('click', () => cState.conn.send({ type: 'CHOOSE_CATEGORY', category: btn.dataset.cCat }));
+        });
+        const catSpin = document.getElementById('c-cat-spin');
+        if (catSpin) catSpin.addEventListener('click', () => cState.conn.send({ type: 'CHOOSE_CATEGORY', action: 'spin' }));
+        const catNext = document.getElementById('c-cat-next');
+        if (catNext) catNext.addEventListener('click', () => cState.conn.send({ type: 'CHOOSE_CATEGORY', action: 'next' }));
+
+        const claimBtn = document.getElementById('c-claim-drawer');
+        if (claimBtn) claimBtn.addEventListener('click', () => cState.conn.send({ type: 'CLAIM_DRAWER' }));
+        const swapBtn = document.getElementById('c-swap-word');
+        if (swapBtn) swapBtn.addEventListener('click', () => cState.conn.send({ type: 'SWAP_WORD' }));
+        const toWBtn = document.getElementById('c-to-wheel');
+        if (toWBtn) toWBtn.addEventListener('click', () => cState.conn.send({ type: 'TO_WHEEL' }));
+        const spinC = document.getElementById('c-spin-chaos');
+        if (spinC) spinC.addEventListener('click', () => cState.conn.send({ type: 'SPIN_CHAOS_WHEEL' }));
+        const startD = document.getElementById('c-start-draw');
+        if (startD) startD.addEventListener('click', () => cState.conn.send({ type: 'START_DRAW_ROUND' }));
+
+        const guessForm = document.getElementById('c-guess-form');
+        if (guessForm) {
+          guessForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const inp = document.getElementById('c-guess-input');
+            const val = inp.value.trim();
+            if (!val) return;
+            cState.conn.send({ type: 'GUESS', text: val });
+            inp.value = '';
+            showToast('Tipp gesendet!');
+          });
+        }
+
+        // Live-Zeichenpad für den Zeichner initialisieren
+        const cCanvas = document.getElementById('client-draw-canvas');
+        if (cCanvas && hs.screen === 'draw' && isDrawer) {
+          cState.canvasInitialized = true;
+          cState.localStrokes = hs.strokesUsed || 0;
+          cState.localLocked = !!hs.canvasLocked;
+          cState.eraser = false;
+          cState.invisibleSegs = [];
+          const ctx = cCanvas.getContext('2d');
+          const modeId = hs.currentMode.id;
+
+          function resetLocalWhite() {
+            ctx.save();
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, cCanvas.width, cCanvas.height);
+            ctx.restore();
+            if (modeId === 'mirror') {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(236, 72, 153, 0.35)';
+              ctx.lineWidth = 4;
+              ctx.setLineDash([12, 10]);
+              ctx.beginPath();
+              ctx.moveTo(cCanvas.width / 2, 0);
+              ctx.lineTo(cCanvas.width / 2, cCanvas.height);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          function drawLocalSeg(p1, p2, col, w, alpha = 1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = w;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          resetLocalWhite();
+
+          if (modeId === 'invisible') {
+            function loopInv() {
+              const now = performance.now();
+              resetLocalWhite();
+              for (let i = 0; i < cState.invisibleSegs.length; i++) {
+                const s = cState.invisibleSegs[i];
+                const age = now - s.t;
+                if (age >= 2000) continue;
+                drawLocalSeg(s.p1, s.p2, s.c, s.w, Math.max(0, 1 - age / 2000));
+              }
+              if (cState.canvasInitialized) cState.invisibleRaf = requestAnimationFrame(loopInv);
+            }
+            cState.invisibleRaf = requestAnimationFrame(loopInv);
+          }
+
+          function getCoords(e) {
+            const rect = cCanvas.getBoundingClientRect();
+            let x = (e.clientX - rect.left) * (cCanvas.width / rect.width);
+            let y = (e.clientY - rect.top) * (cCanvas.height / rect.height);
+            if (modeId === 'mirror') x = cCanvas.width - x;
+            if (modeId === 'earthquake') {
+              x += (Math.random() * 24 - 12);
+              y += (Math.random() * 24 - 12);
+            }
+            return { x, y };
+          }
+
+          function getStyle() {
+            if (cState.eraser) return { color: '#ffffff', width: Math.max(24, cState.size * 2) };
+            if (modeId === 'giant') return { color: cState.color, width: 40 };
+            if (modeId === 'rainbow') {
+              cState.rainbowHue = (cState.rainbowHue + 5) % 360;
+              cState.rainbowPhase += 0.25;
+              return { color: `hsl(${cState.rainbowHue}, 95%, 50%)`, width: 17 + Math.sin(cState.rainbowPhase) * 11 };
+            }
+            return { color: cState.color, width: cState.size };
+          }
+
+          cCanvas.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            if (cState.localLocked || cState.drawing) return;
+            cState.drawing = true;
+            cState.pointerId = e.pointerId;
+            try { cCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+            const pt = getCoords(e);
+            cState.lastPt = pt;
+            const st = getStyle();
+            const p2 = { x: pt.x + 0.1, y: pt.y + 0.1 };
+            if (modeId === 'invisible') cState.invisibleSegs.push({ p1: pt, p2, c: st.color, w: st.width, t: performance.now() });
+            else drawLocalSeg(pt, p2, st.color, st.width, 1);
+            cState.conn.send({ type: 'DRAW', action: 'segment', x1: pt.x, y1: pt.y, x2: p2.x, y2: p2.y, color: st.color, width: st.width });
+          });
+
+          cCanvas.addEventListener('pointermove', e => {
+            if (!cState.drawing || e.pointerId !== cState.pointerId || cState.localLocked) return;
+            e.preventDefault();
+            const pt = getCoords(e);
+            const st = getStyle();
+            if (modeId === 'invisible') cState.invisibleSegs.push({ p1: cState.lastPt, p2: pt, c: st.color, w: st.width, t: performance.now() });
+            else drawLocalSeg(cState.lastPt, pt, st.color, st.width, 1);
+            cState.conn.send({ type: 'DRAW', action: 'segment', x1: cState.lastPt.x, y1: cState.lastPt.y, x2: pt.x, y2: pt.y, color: st.color, width: st.width });
+            cState.lastPt = pt;
+          });
+
+          function endLocalStroke(e) {
+            if (!cState.drawing || e.pointerId !== cState.pointerId) return;
+            cState.drawing = false;
+            cState.pointerId = null;
+            cState.lastPt = null;
+            if (modeId === 'max8') {
+              cState.localStrokes++;
+              if (cState.localStrokes >= 8) cState.localLocked = true;
+            } else if (modeId === 'onestroke') {
+              cState.localLocked = true;
+            }
+            cState.conn.send({ type: 'DRAW', action: 'stroke_end' });
+          }
+
+          cCanvas.addEventListener('pointerup', endLocalStroke);
+          cCanvas.addEventListener('pointercancel', endLocalStroke);
+
+          shell.querySelectorAll('.c-swatch').forEach(sw => {
+            sw.addEventListener('click', () => {
+              if (sw.disabled) return;
+              cState.color = sw.dataset.cCol;
+              cState.eraser = false;
+              shell.querySelectorAll('.c-swatch').forEach(s => s.classList.remove('active'));
+              sw.classList.add('active');
+              const er = document.getElementById('c-eraser');
+              if (er) er.classList.remove('active');
+            });
+          });
+          shell.querySelectorAll('.c-size').forEach(sb => {
+            sb.addEventListener('click', () => {
+              if (sb.disabled) return;
+              cState.size = parseInt(sb.dataset.cSize, 10);
+              shell.querySelectorAll('.c-size').forEach(s => s.classList.remove('active'));
+              sb.classList.add('active');
+            });
+          });
+          const erBtn = document.getElementById('c-eraser');
+          if (erBtn) {
+            erBtn.addEventListener('click', () => {
+              if (erBtn.disabled) return;
+              cState.eraser = !cState.eraser;
+              erBtn.classList.toggle('active', cState.eraser);
+            });
+          }
+          const clBtn = document.getElementById('c-clear');
+          if (clBtn) {
+            clBtn.addEventListener('click', () => {
+              if (clBtn.disabled) return;
+              resetLocalWhite();
+              cState.invisibleSegs = [];
+              cState.conn.send({ type: 'DRAW', action: 'clear' });
+            });
+          }
+        }
+      }
+
+      renderClient();
+
+      const waitPeer = setInterval(() => {
+        if (typeof Peer === 'undefined') return;
+        clearInterval(waitPeer);
+        const peer = new Peer();
+        peer.on('open', id => {
+          cState.myPeerId = id;
+          const conn = peer.connect(`mm-jk-${roomCode}`, { reliable: true });
+          cState.conn = conn;
+          conn.on('open', () => {
+            cState.connected = true;
+            try { conn.send({ type: 'HELLO' }); } catch (_) {}
+            renderClient();
+          });
+          conn.on('data', msg => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'STATE') {
+              if (msg.screen !== 'draw') {
+                cState.canvasInitialized = false;
+                stopClientInvisibleLoop();
+              }
+              if (msg.drawerPeerId !== cState.myPeerId) {
+                cState.secretWord = '';
+              }
+              cState.hs = msg;
+              renderClient();
+            } else if (msg.type === 'SECRET_WORD') {
+              cState.secretWord = msg.word || '';
+              renderClient();
+            } else if (msg.type === 'TIMER') {
+              if (cState.hs) cState.hs.timerRemaining = msg.timerRemaining;
+              const t1 = document.getElementById('c-draw-timer');
+              if (t1) t1.textContent = formatTime(Math.max(0, msg.timerRemaining));
+              const t2 = document.getElementById('c-guess-timer');
+              if (t2) t2.textContent = formatTime(Math.max(0, msg.timerRemaining));
+            }
+          });
+          conn.on('close', () => {
+            cState.connected = false;
+            cState.canvasInitialized = false;
+            stopClientInvisibleLoop();
+            showToast('Verbindung zum Beamer getrennt.');
+            renderClient();
+          });
+        });
+      }, 120);
+    }
+
+    /* ==========================================================================
+       15. INITIALISIERUNG
+       ========================================================================== */
+    if (joinCodeParam) {
+      initClientMode(joinCodeParam);
+    } else {
+      renderTeamInputs();
+      updateWordStatsBar();
+      drawCategoryWheel();
+      drawWheel();
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .catch((err) => console.warn('Service Worker Fehler:', err));
+      });
+    }
+  </script>
+</body>
+</html>
