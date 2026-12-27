@@ -1,0 +1,3143 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WORTLE Party – Leinwand Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --bg-base: #0E0F12;
+            --surface: rgba(24, 26, 32, 0.78);
+            --surface-solid: #181A20;
+            --surface-elevated: rgba(30, 33, 42, 0.92);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.14);
+            --text-primary: #F4F6FA;
+            --text-secondary: #A1A7B3;
+            --text-muted: #767D8C;
+            --accent: #34D399;
+            --accent-rgb: 52, 211, 153;
+            --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            min-height: 100%;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            position: relative;
+            background-color: var(--bg-base);
+            background-image:
+                radial-gradient(ellipse 68% 44% at 50% -10%, rgba(var(--accent-rgb), 0.12), transparent 70%),
+                radial-gradient(ellipse 42% 32% at 88% 100%, rgba(56, 189, 248, 0.05), transparent 70%);
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* Feines Noise-Overlay für Tiefe */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        body > *:not(#confetti-canvas) {
+            position: relative;
+            z-index: 1;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+
+        /* Glassmorphism-Basisflächen */
+        .lw-surface {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.72);
+        }
+
+        .lw-surface-subtle {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .lw-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.32rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.03);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: #C7CEDB;
+        }
+
+        .lw-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.85);
+        }
+
+        .lw-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            border-radius: 14px;
+            font-weight: 600;
+            transition: transform var(--transition), background-color var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .lw-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .lw-btn-ghost {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            color: #D7DCE6;
+        }
+
+        .lw-btn-ghost:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--border-strong);
+            color: #FFFFFF;
+        }
+
+        .lw-btn-accent {
+            background: rgba(var(--accent-rgb), 0.16);
+            border: 1px solid rgba(var(--accent-rgb), 0.48);
+            color: #ECFDF5;
+            box-shadow: 0 10px 28px -12px rgba(var(--accent-rgb), 0.45);
+        }
+
+        .lw-btn-accent:hover:not(:disabled) {
+            background: rgba(var(--accent-rgb), 0.24);
+            border-color: rgba(var(--accent-rgb), 0.75);
+            box-shadow: 0 14px 32px -12px rgba(var(--accent-rgb), 0.6);
+            transform: translateY(-1px);
+        }
+
+        .lw-btn-primary {
+            background: #10B981;
+            border: 1px solid rgba(52, 211, 153, 0.7);
+            color: #052E1F;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            box-shadow: 0 14px 32px -12px rgba(16, 185, 129, 0.6);
+        }
+
+        .lw-btn-primary:hover:not(:disabled) {
+            background: #34D399;
+            transform: translateY(-2px);
+            box-shadow: 0 18px 36px -12px rgba(52, 211, 153, 0.75);
+        }
+
+        .lw-icon-badge {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(var(--accent-rgb), 0.12);
+            border: 1px solid rgba(var(--accent-rgb), 0.28);
+            color: var(--accent);
+            box-shadow: 0 0 28px -8px rgba(var(--accent-rgb), 0.45);
+        }
+
+        /* Animationen */
+        @keyframes pop {
+            0% { transform: scale(0.86); opacity: 0.7; }
+            50% { transform: scale(1.07); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15%, 45%, 75% { transform: translateX(-6px); }
+            30%, 60%, 90% { transform: translateX(6px); }
+        }
+
+        @keyframes flip {
+            0% { transform: rotateX(0deg); }
+            50% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-13px); }
+            60% { transform: translateY(-6px); }
+        }
+
+        @keyframes scorePop {
+            0% { transform: translateY(10px) scale(0.82); opacity: 0; }
+            25% { transform: translateY(0) scale(1.08); opacity: 1; }
+            80% { transform: translateY(-16px) scale(1); opacity: 1; }
+            100% { transform: translateY(-28px) scale(0.95); opacity: 0; }
+        }
+
+        .tile-pop { animation: pop 0.12s ease-out forwards; }
+        .row-shake { animation: shake 0.42s ease-in-out; }
+        .tile-flip { animation: flip 0.48s ease-in-out forwards; }
+        .tile-bounce { animation: bounce 0.72s ease; }
+        .score-float { animation: scorePop 1.35s ease-out forwards; }
+
+        /* Beamer-optimiertes Wortle-Board */
+        #board {
+            max-width: min(430px, 52vh);
+            gap: 0.5rem;
+        }
+        #board > div {
+            gap: 0.5rem;
+        }
+        #board > div > div {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(1.55rem, 3.6vw, 2.75rem);
+            border-width: 2px;
+            border-radius: 14px;
+            box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Wortle-Kachel-Zustände (hoher Beamer-Kontrast) */
+        .tile-empty {
+            background: rgba(24, 26, 32, 0.65);
+            border-color: rgba(255, 255, 255, 0.10);
+            color: #F4F6FA;
+        }
+        .tile-filled {
+            background: rgba(34, 38, 48, 0.88);
+            border-color: rgba(52, 211, 153, 0.65);
+            color: #FFFFFF;
+        }
+        .tile-absent {
+            background: #272A33;
+            border-color: #363A46;
+            color: #D1D5DB;
+        }
+        .tile-present {
+            background: #B48A1E;
+            border-color: #D9A72A;
+            color: #FFFFFF;
+        }
+        .tile-correct {
+            background: #2E7D52;
+            border-color: #34D399;
+            color: #FFFFFF;
+            box-shadow: 0 0 22px -6px rgba(52, 211, 153, 0.45);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #12141A; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition: none !important;
+            }
+        }
+    </style>
+    <meta name="theme-color" content="#0E0F12" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="WORTLE Party" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <!-- PeerJS & QRCode.js für Live-Mehrspieler über Handys -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center text-[#F4F6FA]">
+
+    <!-- Konfetti-Canvas für Siegesfeiern -->
+    <canvas id="confetti-canvas" class="fixed inset-0 z-50 pointer-events-none hidden"></canvas>
+
+    <!-- Ladebildschirm -->
+    <div id="loading-overlay" class="fixed inset-0 z-50 bg-[#0E0F12]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center transition-opacity duration-300">
+        <div class="w-11 h-11 rounded-full border-[3px] border-white/10 border-t-emerald-400 animate-spin mb-4"></div>
+        <h2 class="font-display text-xl font-bold tracking-tight text-[#F4F6FA] mb-1">WORTLE Party wird vorbereitet…</h2>
+        <p id="loading-status" class="text-sm text-[#A1A7B3] max-w-sm">
+            Verbinde mit der deutschen Wortdatenbank…
+        </p>
+    </div>
+
+    <!-- Header (sichtbar im laufenden Spiel, dezent & aufgeräumt) -->
+    <header id="app-header" class="hidden w-full max-w-6xl px-3 sm:px-6 pt-3">
+        <div class="lw-surface rounded-2xl px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <a href="../" title="Zur Übersicht" class="lw-btn lw-btn-ghost px-3 py-2 text-xs sm:text-sm">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 18l-6-6 6-6"/>
+                    </svg>
+                    <span class="hidden sm:inline">Zur Übersicht</span>
+                </a>
+                <button id="btn-help" title="Spielregeln" class="lw-btn lw-btn-ghost p-2 text-[#A1A7B3]" aria-label="Spielregeln">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                        <path d="M12 17h.01"/>
+                    </svg>
+                </button>
+                <button id="btn-sound" title="Sounds an/aus" class="lw-btn lw-btn-ghost p-2 text-emerald-400" aria-label="Sound umschalten">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                </button>
+                <button id="btn-fullscreen" title="Vollbild (Beamer)" class="hidden sm:inline-flex lw-btn lw-btn-ghost p-2 text-[#A1A7B3]" aria-label="Vollbild">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+                        <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+                        <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+                        <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+                    </svg>
+                </button>
+                <span id="db-status-badge" class="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/[0.04] text-[#A1A7B3] border border-white/[0.08] whitespace-nowrap">
+                    Lädt…
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl flex items-center justify-center bg-emerald-400/10 border border-emerald-400/25 text-emerald-400 shrink-0">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    </svg>
+                </span>
+                <div class="leading-tight">
+                    <div class="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#F4F6FA]">WORTLE Party</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btn-mp-open" title="Handys per QR-Code verbinden" class="lw-btn lw-btn-accent px-3 py-2 text-xs sm:text-sm">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1"/>
+                        <path d="M14 14h3v3h-3z"/>
+                        <path d="M18 18h3v3h-3z"/>
+                        <path d="M21 14v.01"/>
+                        <path d="M14 21h.01"/>
+                    </svg>
+                    <span class="hidden sm:inline">QR-Code</span>
+                    <span id="mp-header-count" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 text-[11px] font-bold leading-none">0</span>
+                </button>
+                <button id="btn-party-setup" title="Einstellungen öffnen" class="lw-btn lw-btn-ghost px-3 py-2 text-xs sm:text-sm">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast-Benachrichtigungen & Punkte-Popups -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+    <div id="score-popup-container" class="fixed top-1/3 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1 pointer-events-none"></div>
+
+    <!-- ============================================================ -->
+    <!-- EINHEITLICHE START- & EINSTELLUNGSSEITE (LEINWAND EDITION)   -->
+    <!-- ============================================================ -->
+    <section id="setup-screen" class="w-full max-w-5xl px-4 sm:px-6 py-5 sm:py-8 flex-1 flex flex-col justify-center">
+        <!-- Kopfbereich: Zur Übersicht & Utility-Leiste -->
+        <div class="flex items-center justify-between gap-2 mb-5">
+            <a href="../" class="lw-btn lw-btn-ghost px-3.5 py-2 text-xs sm:text-sm">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+                <span>Zur Übersicht</span>
+            </a>
+            <div class="flex items-center gap-2">
+                <span id="setup-db-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-white/[0.03] text-[#A1A7B3] border border-white/[0.08]">
+                    Wortdatenbank lädt…
+                </span>
+                <button id="btn-setup-help" type="button" title="Spielregeln" class="lw-btn lw-btn-ghost p-2 text-[#A1A7B3]">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                        <path d="M12 17h.01"/>
+                    </svg>
+                </button>
+                <button id="btn-setup-fullscreen" type="button" title="Vollbild (Beamer)" class="hidden sm:inline-flex lw-btn lw-btn-ghost p-2 text-[#A1A7B3]">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+                        <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+                        <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+                        <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Titel-Hero -->
+        <div class="text-center flex flex-col items-center gap-3 mb-6">
+            <div class="lw-badge">
+                <span class="lw-badge-dot" aria-hidden="true"></span>
+                <span>Leinwand Edition</span>
+            </div>
+            <div class="flex items-center justify-center gap-3.5">
+                <div class="lw-icon-badge" aria-hidden="true">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    </svg>
+                </div>
+                <h1 class="font-display font-extrabold tracking-tight text-[#F4F6FA]" style="font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08;">
+                    WORTLE Party
+                </h1>
+            </div>
+            <p class="text-sm sm:text-base text-[#A1A7B3] max-w-xl">
+                5-Buchstaben-Wörter gemeinsam am Beamer oder live per QR-Code auf dem eigenen Smartphone erraten.
+            </p>
+        </div>
+
+        <!-- Haupt-Setup-Card (2-Spalten-Bento für Beamer ohne Scrollen) -->
+        <div class="lw-surface rounded-[24px] p-5 sm:p-7 space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Linke Spalte: Spielformat & Teams -->
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#A1A7B3] mb-2.5">Spielformat</label>
+                        <div id="setup-style-options" class="grid grid-cols-2 gap-2.5 text-sm">
+                            <button type="button" data-style="teams" class="p-3.5 rounded-2xl border transition text-left flex flex-col gap-1">
+                                <div class="flex items-center gap-2 font-display font-bold">
+                                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                    </svg>
+                                    <span>Team-Duell</span>
+                                </div>
+                                <div class="text-xs text-[#A1A7B3]">2–6 Teams sammeln Punkte</div>
+                            </button>
+                            <button type="button" data-style="coop" class="p-3.5 rounded-2xl border transition text-left flex flex-col gap-1">
+                                <div class="flex items-center gap-2 font-display font-bold">
+                                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="9" cy="7" r="4"/>
+                                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                    </svg>
+                                    <span>Alle zusammen</span>
+                                </div>
+                                <div class="text-xs text-[#A1A7B3]">Die ganze Gruppe im Team</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Team-Anzahl & Teamnamen -->
+                    <div id="setup-teams-section" class="space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-xs font-semibold uppercase tracking-[0.14em] text-[#A1A7B3]">Anzahl der Teams</label>
+                            <div id="setup-team-count-btns" class="flex items-center gap-1.5">
+                                <button type="button" data-tcount="2" class="w-9 h-9 rounded-xl border text-sm font-bold transition">2</button>
+                                <button type="button" data-tcount="3" class="w-9 h-9 rounded-xl border text-sm font-bold transition">3</button>
+                                <button type="button" data-tcount="4" class="w-9 h-9 rounded-xl border text-sm font-bold transition">4</button>
+                                <button type="button" data-tcount="5" class="w-9 h-9 rounded-xl border text-sm font-bold transition">5</button>
+                                <button type="button" data-tcount="6" class="w-9 h-9 rounded-xl border text-sm font-bold transition">6</button>
+                            </div>
+                        </div>
+                        <div id="setup-teams-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- Rechte Spalte: Wort-Quelle, Timer & Tastatur -->
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#A1A7B3] mb-2.5">Wort-Quelle</label>
+                        <div id="setup-category-options" class="grid grid-cols-2 gap-2.5 text-sm font-semibold">
+                            <button type="button" data-cat="random" class="py-3 px-3.5 rounded-2xl border transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="16 3 21 3 21 8"/>
+                                    <line x1="4" y1="20" x2="21" y2="3"/>
+                                    <polyline points="21 16 21 21 16 21"/>
+                                    <line x1="15" y1="15" x2="21" y2="21"/>
+                                    <line x1="4" y1="4" x2="9" y2="9"/>
+                                </svg>
+                                <span>Zufällige Wörter</span>
+                            </button>
+                            <button type="button" data-cat="custom" class="py-3 px-3.5 rounded-2xl border transition flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 20h9"/>
+                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                                </svg>
+                                <span>Eigenes Wort</span>
+                            </button>
+                        </div>
+
+                        <!-- Eingabefeld für eigenes geheimes Wort -->
+                        <div id="setup-custom-word-box" class="hidden mt-3 p-3.5 rounded-2xl bg-emerald-400/[0.06] border border-emerald-400/30 space-y-2">
+                            <label class="block text-xs font-semibold text-emerald-300">Geheimes 5-Buchstaben-Wort</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    id="input-custom-word"
+                                    type="password"
+                                    maxlength="5"
+                                    autocomplete="off"
+                                    placeholder="z. B. STEIN oder APFEL"
+                                    class="flex-1 bg-[#0E0F12]/90 border border-white/15 focus:border-emerald-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase tracking-[0.2em] text-white select-text"
+                                >
+                                <button id="btn-toggle-custom-vis" type="button" title="Sichtbarkeit umschalten" class="lw-btn lw-btn-ghost p-2.5 text-[#A1A7B3]">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-[#A1A7B3]">Auch Namen oder Insider-Wörter mit genau 5 Buchstaben funktionieren.</p>
+                        </div>
+                    </div>
+
+                    <!-- Zug-Timer -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#A1A7B3] mb-2.5">Countdown pro Zug</label>
+                        <div id="setup-timer-options" class="grid grid-cols-5 gap-1.5 text-xs sm:text-sm font-semibold">
+                            <button type="button" data-ptimer="0" class="py-2.5 rounded-xl border transition">Aus</button>
+                            <button type="button" data-ptimer="20" class="py-2.5 rounded-xl border transition">20s</button>
+                            <button type="button" data-ptimer="30" class="py-2.5 rounded-xl border transition">30s</button>
+                            <button type="button" data-ptimer="45" class="py-2.5 rounded-xl border transition">45s</button>
+                            <button type="button" data-ptimer="60" class="py-2.5 rounded-xl border transition">60s</button>
+                        </div>
+                    </div>
+
+                    <!-- Bildschirmtastatur ausblenden -->
+                    <label class="flex items-start gap-3 p-3.5 rounded-2xl lw-surface-subtle cursor-pointer select-none hover:border-white/15 transition">
+                        <input id="toggle-hide-kbd" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-emerald-400 cursor-pointer">
+                        <div class="text-xs leading-relaxed">
+                            <div class="font-semibold text-[#F4F6FA]">Bildschirmtastatur am Beamer ausblenden</div>
+                            <div class="text-[#A1A7B3] mt-0.5">Mehr Platz für große Buchstaben. Eingabe per Smartphone oder Laptop-Tastatur jederzeit möglich.</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Aktionsleiste am unteren Rand der Setup-Card -->
+            <div class="pt-5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-setup-qr" type="button" class="lw-btn lw-btn-accent px-4 py-2.5 text-xs sm:text-sm">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                            <path d="M14 14h3v3h-3z"/>
+                            <path d="M18 18h3v3h-3z"/>
+                        </svg>
+                        <span>QR-Code öffnen</span>
+                        <span id="mp-setup-count" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-400/25 text-emerald-200 text-[11px] font-bold leading-none">0</span>
+                    </button>
+                    <button id="btn-reset-scores" type="button" class="hidden lw-btn px-3.5 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-300 border border-rose-500/30">
+                        Punkte zurücksetzen
+                    </button>
+                    <button id="btn-setup-resume" type="button" class="hidden lw-btn lw-btn-ghost px-4 py-2.5 text-xs sm:text-sm">
+                        Zurück zum Spiel
+                    </button>
+                </div>
+                <button id="btn-setup-apply" type="button" class="lw-btn lw-btn-primary flex-1 sm:flex-none px-7 py-3 text-sm sm:text-base">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    <span id="btn-setup-apply-label">Spiel starten</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- PARTY-SCOREBOARD & STATUS-HUD (IM SPIEL)                     -->
+    <!-- ============================================================ -->
+    <section id="party-hud" class="hidden w-full max-w-6xl px-3 sm:px-6 pt-3">
+        <div class="lw-surface rounded-2xl p-3 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="round-badge" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-display font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">
+                        Runde 1
+                    </span>
+                    <span id="category-badge" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-1 rounded-full bg-white/[0.04] text-[#C7CEDB] border border-white/[0.08]">
+                        Zufällige Wörter
+                    </span>
+                    <span id="hint-display" class="hidden inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-sky-400/15 text-sky-300 border border-sky-400/35">
+                        Tipp: …
+                    </span>
+                </div>
+                <div id="timer-badge" class="hidden inline-flex items-center gap-1.5 font-mono font-bold text-base sm:text-lg px-3.5 py-1 rounded-xl bg-white/[0.04] text-emerald-300 border border-emerald-400/35">
+                    30s
+                </div>
+            </div>
+
+            <!-- Team-Karten oder Alle-zusammen-Banner -->
+            <div id="scoreboard" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3"></div>
+        </div>
+    </section>
+
+    <!-- Haupt-Spielfeld (6x5 Raster) & Moderator-Leiste -->
+    <main id="main-stage" class="hidden flex-1 flex-col items-center justify-center w-full max-w-4xl px-3 py-3">
+        <div id="board" class="grid grid-rows-6 w-full aspect-[5/6]"></div>
+
+        <!-- Moderator-Steuerleiste -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button id="btn-hint" class="lw-btn px-3.5 py-2 text-xs sm:text-sm bg-sky-400/10 hover:bg-sky-400/20 text-sky-300 border border-sky-400/30">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18h6"/>
+                    <path d="M10 22h4"/>
+                    <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+                </svg>
+                <span>Tipp / Joker</span>
+            </button>
+            <button id="btn-undo" class="lw-btn lw-btn-ghost px-3.5 py-2 text-xs sm:text-sm disabled:opacity-35 disabled:pointer-events-none">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7v6h6"/>
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                </svg>
+                <span>Rückgängig</span>
+            </button>
+            <button id="btn-skip-team" class="lw-btn lw-btn-ghost px-3.5 py-2 text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="5 4 15 12 5 20 5 4"/>
+                    <line x1="19" y1="5" x2="19" y2="19"/>
+                </svg>
+                <span>Team wechseln</span>
+            </button>
+            <button id="btn-toggle-kbd" class="lw-btn lw-btn-ghost px-3.5 py-2 text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2"/>
+                    <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 15h6"/>
+                </svg>
+                <span>Tastatur</span>
+            </button>
+            <button id="btn-next-round" class="lw-btn lw-btn-accent px-3.5 py-2 text-xs sm:text-sm">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+                <span>Nächste Runde</span>
+            </button>
+            <button id="btn-podium" class="lw-btn px-3.5 py-2 text-xs sm:text-sm bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                    <path d="M4 22h16"/>
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                </svg>
+                <span>Siegerehrung</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Deutsche QWERTZ Bildschirmtastatur -->
+    <footer id="keyboard-footer" class="hidden w-full max-w-2xl px-1.5 sm:px-3 pb-3 pt-1">
+        <div id="keyboard" class="flex flex-col gap-1.5 w-full"></div>
+    </footer>
+
+    <!-- Modal: Spielregeln -->
+    <div id="modal-help" class="fixed inset-0 bg-black/75 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+        <div class="lw-surface rounded-[24px] max-w-md w-full p-6 relative max-h-[90vh] overflow-y-auto">
+            <button id="close-help" class="absolute top-4 right-4 lw-btn lw-btn-ghost p-2 text-[#A1A7B3]" aria-label="Schließen">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+            <div class="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400 mb-1">Spielanleitung</div>
+            <h2 class="font-display text-xl font-extrabold text-[#F4F6FA] mb-3">WORTLE Party – Regeln</h2>
+            <p class="text-sm text-[#A1A7B3] mb-4 leading-relaxed">
+                Erratet das gesuchte deutsche Wort mit <strong class="text-[#F4F6FA]">5 Buchstaben</strong> in maximal <strong class="text-[#F4F6FA]">6 Versuchen</strong>.
+                Umlaute (<span class="font-mono bg-white/[0.06] text-white px-1.5 py-0.5 rounded">Ä, Ö, Ü</span>) und <span class="font-mono bg-white/[0.06] text-white px-1.5 py-0.5 rounded">ß</span> zählen als eigene Buchstaben.
+            </p>
+            <div class="space-y-3 text-sm text-[#A1A7B3] border-t border-white/[0.08] pt-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl tile-correct border-2 flex items-center justify-center font-display font-extrabold text-white shrink-0">S</div>
+                    <p><strong class="text-[#F4F6FA]">Grün:</strong> Richtiger Buchstabe an der richtigen Stelle (+25 Pkt).</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl tile-present border-2 flex items-center justify-center font-display font-extrabold text-white shrink-0">T</div>
+                    <p><strong class="text-[#F4F6FA]">Gelb:</strong> Buchstabe kommt vor, aber an einer anderen Stelle (+10 Pkt).</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl tile-absent border-2 flex items-center justify-center font-display font-extrabold text-white shrink-0">X</div>
+                    <p><strong class="text-[#F4F6FA]">Grau:</strong> Buchstabe kommt im Zielwort nicht vor.</p>
+                </div>
+            </div>
+            <div class="mt-4 p-3.5 rounded-2xl bg-emerald-400/[0.07] border border-emerald-400/25 text-xs text-[#C7CEDB] space-y-1.5 leading-relaxed">
+                <div class="font-display font-bold text-emerald-300">Spielen mit Handys &amp; Punkten</div>
+                <p>Scanne den <strong class="text-white">QR-Code</strong>, wähle dein Team und tippe deine 5-Buchstaben-Wörter direkt am Smartphone ein. Wer das Wort auflöst, erhält <strong class="text-white">+100 Punkte</strong> plus <strong class="text-white">Speed-Bonus</strong> (+20 pro nicht gebrauchter Zeile).</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Runden-Ergebnis -->
+    <div id="modal-round" class="fixed inset-0 bg-black/80 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+        <div class="lw-surface border-emerald-400/35 rounded-[26px] max-w-lg w-full p-6 sm:p-8 text-center relative overflow-hidden">
+            <div id="round-icon" class="lw-icon-badge mx-auto mb-4"></div>
+            <div id="round-subtitle" class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400 mb-1">Runde 1 beendet</div>
+            <h2 id="round-heading" class="font-display text-2xl sm:text-3xl font-extrabold text-[#F4F6FA] mb-4">Stark gelöst!</h2>
+            <div class="inline-block px-6 py-3 rounded-2xl bg-[#0E0F12]/80 border border-white/[0.08] mb-5">
+                <div class="text-[11px] font-semibold text-[#A1A7B3] uppercase tracking-[0.16em] mb-1">Gesuchtes Wort</div>
+                <div id="round-word" class="font-display text-3xl sm:text-4xl font-extrabold tracking-[0.26em] text-emerald-400">-----</div>
+            </div>
+            <div id="round-standings" class="space-y-2 mb-6 text-left max-h-56 overflow-y-auto"></div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button id="btn-round-close" class="lw-btn lw-btn-ghost px-4 py-2.5 text-sm">
+                    Board ansehen
+                </button>
+                <button id="btn-round-next" class="lw-btn lw-btn-primary px-6 py-2.5 text-sm sm:text-base">
+                    Nächste Runde
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Siegerehrung / Podium -->
+    <div id="modal-podium" class="fixed inset-0 bg-black/85 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+        <div class="lw-surface border-amber-400/35 rounded-[26px] max-w-lg w-full p-6 sm:p-8 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center bg-amber-400/15 border border-amber-400/35 text-amber-300">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+                    <path d="M4 22h16"/>
+                    <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+                    <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+                    <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                </svg>
+            </div>
+            <div class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300 mb-1">WORTLE Party · Leinwand Edition</div>
+            <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-[#F4F6FA] mb-5">Siegerehrung</h2>
+            <div id="podium-list" class="space-y-2.5 mb-6 text-left max-h-72 overflow-y-auto"></div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button id="btn-podium-close" class="lw-btn lw-btn-ghost px-4 py-2.5 text-sm">
+                    Weiter spielen
+                </button>
+                <button id="btn-podium-new-show" class="lw-btn lw-btn-primary px-6 py-2.5 text-sm">
+                    Neue Show starten
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Mehrspieler / QR-Code Lobby -->
+    <div id="modal-mp" class="fixed inset-0 bg-black/80 backdrop-blur-md z-40 hidden items-center justify-center p-3 sm:p-4">
+        <div class="lw-surface rounded-[24px] max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-emerald-400/12 border border-emerald-400/25 text-emerald-400 shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                            <path d="M14 14h3v3h-3z"/>
+                            <path d="M18 18h3v3h-3z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-lg sm:text-xl font-extrabold text-[#F4F6FA]">Mit Handys verbinden</h2>
+                        <p class="text-xs text-[#A1A7B3] mt-0.5">Mitspieler scannen den QR-Code, wählen ihr Team und senden Wörter direkt auf die Leinwand.</p>
+                    </div>
+                </div>
+                <button id="close-mp" class="lw-btn lw-btn-ghost p-2 text-[#A1A7B3]" aria-label="Schließen">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+                <!-- Inaktiver Zustand -->
+                <div id="mp-lobby-inactive" class="space-y-5">
+                    <div class="lw-surface-subtle rounded-2xl p-4 space-y-2.5 text-xs sm:text-sm text-[#A1A7B3]">
+                        <div><strong class="text-[#F4F6FA]">1. QR-Code scannen:</strong> Kein App-Download nötig – einfach mit der Smartphone-Kamera öffnen.</div>
+                        <div><strong class="text-[#F4F6FA]">2. Team auswählen:</strong> Alle von dir eingestellten Teams erscheinen live auf den Handys.</div>
+                        <div><strong class="text-[#F4F6FA]">3. Live eintippen:</strong> Das aktive Team gibt sein 5-Buchstaben-Wort direkt am Handy ein und sendet es auf den Beamer.</div>
+                    </div>
+                    <div class="text-center pt-1">
+                        <button id="btn-mp-start-room" type="button" class="lw-btn lw-btn-primary px-6 py-3 text-sm sm:text-base">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+                                <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+                                <circle cx="12" cy="12" r="2"/>
+                                <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+                                <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+                            </svg>
+                            <span>Raum &amp; QR-Code jetzt öffnen</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Aktiver Zustand -->
+                <div id="mp-lobby-active" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-[224px_1fr] gap-5 items-start">
+                        <div class="bg-white text-[#0E0F12] rounded-2xl p-4 flex flex-col items-center gap-2.5 shadow-xl">
+                            <div id="mp-qr-container" class="w-[184px] h-[184px] flex items-center justify-center"></div>
+                            <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">Raumcode</div>
+                            <div id="mp-room-code-display" class="font-display text-2xl font-extrabold tracking-[0.22em] bg-slate-100 text-[#0E0F12] px-4 py-1 rounded-xl">----</div>
+                            <button id="btn-mp-copy-link" type="button" class="lw-btn w-full py-2 px-3 rounded-xl bg-[#0E0F12] hover:bg-slate-800 text-white text-xs font-semibold">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                                </svg>
+                                <span>Link kopieren</span>
+                            </button>
+                        </div>
+                        <div class="space-y-3">
+                            <div id="mp-conn-status" class="text-sm font-semibold text-sky-400">Erstelle Online-Raum…</div>
+                            <div id="mp-teams-roster" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                            <p class="text-xs text-[#A1A7B3] leading-relaxed">
+                                Hinweis: Du kannst dieses Fenster einfach schließen – der Raum bleibt aktiv und weitere Spieler können jederzeit beitreten.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                        <button id="btn-mp-stop-room" type="button" class="lw-btn px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 text-xs sm:text-sm font-semibold">
+                            Raum schließen
+                        </button>
+                        <button id="btn-mp-continue" type="button" class="lw-btn lw-btn-primary px-5 py-2 text-xs sm:text-sm">
+                            Weiter
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smartphone-Client Ansicht (?join=CODE) -->
+    <section id="client-shell" class="hidden w-full max-w-md min-h-screen px-3.5 py-3.5 flex-col justify-between gap-3"></section>
+
+    <script>
+        // ============================================================
+        // 0. INLINE-SVG ICON-HELFER (EINHEITLICH STROKE-WIDTH 1.75)
+        // ============================================================
+        const ICONS = {
+            volumeOn: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+            volumeOff: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+            backspace: `<svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>`,
+            trophy: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
+            alertCircle: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+            radio: `<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>`,
+            clock: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>`,
+            bulb: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>`,
+            grid: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`
+        };
+
+        // ============================================================
+        // 1. WEB AUDIO SOUND-ENGINE (100% OFFLINE-FÄHIG)
+        // ============================================================
+        const SoundEngine = (() => {
+            let ctx = null;
+            let enabled = true;
+
+            function initCtx() {
+                if (!enabled) return null;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return null;
+                    if (!ctx) ctx = new AudioCtx();
+                    if (ctx.state === "suspended") ctx.resume();
+                    return ctx;
+                } catch {
+                    return null;
+                }
+            }
+
+            function playTone(freq, duration, type = "sine", volume = 0.14, delay = 0, slideTo = null) {
+                const ac = initCtx();
+                if (!ac) return;
+                try {
+                    const now = ac.currentTime + delay;
+                    const osc = ac.createOscillator();
+                    const gain = ac.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+                    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(ac.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                } catch {}
+            }
+
+            return {
+                isEnabled: () => enabled,
+                toggle() {
+                    enabled = !enabled;
+                    if (enabled) this.playKey();
+                    return enabled;
+                },
+                playKey() { playTone(520, 0.06, "triangle", 0.09, 0, 620); },
+                playDelete() { playTone(260, 0.07, "triangle", 0.08, 0, 180); },
+                playError() {
+                    playTone(170, 0.13, "sawtooth", 0.11, 0, 140);
+                    playTone(145, 0.18, "sawtooth", 0.11, 0.11, 110);
+                },
+                playTileReveal(state, colIndex) {
+                    const scale = [330, 370, 415, 466, 523.25];
+                    const base = scale[colIndex % scale.length];
+                    if (state === 2) {
+                        playTone(base * 1.5, 0.22, "triangle", 0.16);
+                        playTone(base * 2.0, 0.26, "sine", 0.11, 0.03);
+                    } else if (state === 1) {
+                        playTone(base * 1.15, 0.16, "triangle", 0.13);
+                    } else {
+                        playTone(165, 0.09, "sine", 0.09, 0, 120);
+                    }
+                },
+                playTick(urgent = false) {
+                    playTone(urgent ? 980 : 720, 0.055, "square", urgent ? 0.09 : 0.05);
+                },
+                playBuzzer() {
+                    playTone(190, 0.35, "sawtooth", 0.14, 0, 150);
+                    playTone(140, 0.45, "sawtooth", 0.14, 0.12, 110);
+                },
+                playHint() {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((n, i) => playTone(n, 0.24, "sine", 0.11, i * 0.065));
+                },
+                playTeamSwitch() {
+                    playTone(440, 0.1, "sine", 0.09, 0, 587.33);
+                },
+                playWin() {
+                    const melody = [
+                        { f: 523.25, d: 0.14, t: 0.00 },
+                        { f: 659.25, d: 0.14, t: 0.11 },
+                        { f: 783.99, d: 0.16, t: 0.22 },
+                        { f: 1046.5, d: 0.48, t: 0.34 }
+                    ];
+                    melody.forEach(m => {
+                        playTone(m.f, m.d, "triangle", 0.18, m.t);
+                        playTone(m.f * 0.5, m.d, "sine", 0.10, m.t);
+                    });
+                    playTone(659.25, 0.48, "sine", 0.10, 0.34);
+                    playTone(783.99, 0.48, "sine", 0.10, 0.34);
+                },
+                playLose() {
+                    const notes = [392, 349.23, 311.13, 261.63];
+                    notes.forEach((n, i) => playTone(n, 0.24, "triangle", 0.12, i * 0.16));
+                }
+            };
+        })();
+
+        // ============================================================
+        // 2. KONFETTI-ENGINE
+        // ============================================================
+        const ConfettiEngine = (() => {
+            const canvas = document.getElementById("confetti-canvas");
+            const ctx = canvas.getContext("2d");
+            let particles = [];
+            let animId = null;
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener("resize", resize);
+
+            function launch(count = 160) {
+                resize();
+                canvas.classList.remove("hidden");
+                const colors = ["#34D399", "#FBBF24", "#38BDF8", "#C084FC", "#FB7185", "#22D3EE"];
+                particles = [];
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: -20 - Math.random() * canvas.height * 0.4,
+                        w: 7 + Math.random() * 8,
+                        h: 5 + Math.random() * 6,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: 3 + Math.random() * 5.5,
+                        rot: Math.random() * Math.PI * 2,
+                        vrot: (Math.random() - 0.5) * 0.22,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: 1
+                    });
+                }
+                if (animId) cancelAnimationFrame(animId);
+                loop();
+            }
+
+            function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = 0;
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.08;
+                    p.rot += p.vrot;
+                    if (p.y > canvas.height * 0.8) p.alpha -= 0.02;
+                    if (p.alpha > 0 && p.y < canvas.height + 40) {
+                        alive++;
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rot);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                }
+                if (alive > 0) {
+                    animId = requestAnimationFrame(loop);
+                } else {
+                    canvas.classList.add("hidden");
+                    animId = null;
+                }
+            }
+
+            return { launch };
+        })();
+
+        // ============================================================
+        // 3. DEUTSCHE WORTDATENBANK (5 BUCHSTABEN)
+        // ============================================================
+        const COMMON_WORDS = [
+            "ABBAU","ABEND","ABGAS","ABRUF","ABTEI","ABWEG","ABZUG","ACHSE","ACHTE","ACKER",
+            "ADELN","ADLER","AFFEN","AFFIG","AGAVE","AGILE","AHNEN","AHORN","AKTEN","AKTIE",
+            "AKTIV","AKTOR","AKUTE","ALARM","ALBEN","ALBUM","ALGEN","ALIBI","ALLEE","ALLEM",
+            "ALLEN","ALLER","ALLES","ALLZU","ALMEN","ALPHA","ALTAR","ALTEM","ALTEN","ALTER",
+            "ALTES","AMBER","AMMEN","AMPEL","AMSEL","ANBAU","ANBOT","ANDER","ANGEL","ANGST",
+            "ANIME","ANKER","ANMUT","ANRUF","ANTAT","ANTUN","ANZUG","APART","APFEL","APRIL",
+            "ARCHE","AREAL","ARENA","ARGON","ARIEN","ARMEE","ARMEN","ARMER","ARMES","ARMUT",
+            "AROMA","ARSEN","ARTEN","ARTIG","ASCHE","ASSEN","ASYLE","ATLAS","ATMEN","ATOLL",
+            "ATOME","AUDIO","AUGEN","AUTOR","AUTOS","AUßEN","AUßER","AXIOM","BABYS","BACKE",
+            "BADEN","BAHNE","BAHRE","BALGE","BALLE","BALSA","BANAL","BANDE","BANDS","BANGE",
+            "BANJO","BANNE","BARDE","BAREN","BARKE","BARON","BARRE","BASAL","BASAR","BASEN",
+            "BASIS","BASTE","BATEN","BATIK","BAUCH","BAUEN","BAUER","BAUTE","BÄCKT","BÄNDE",
+            "BÄNKE","BÄREN","BÄRTE","BÄSSE","BÄUME","BEBEN","BEERE","BEETE","BEGAB","BEIDE",
+            "BEIGE","BEILE","BEINE","BEIZE","BEIßE","BEIßT","BEKAM","BELAG","BELEG","BELLE",
+            "BELUD","BERGE","BERUF","BESAH","BESEN","BESTE","BETEN","BETER","BETON","BETTE",
+            "BEUGE","BEULE","BEUTE","BEVOR","BEWOG","BEZOG","BEZUG","BIBEL","BIBER","BIENE",
+            "BIERE","BIEST","BIETE","BIKER","BIKES","BILDE","BINDE","BINGO","BINOM","BINSE",
+            "BIRGT","BIRKE","BIRNE","BISAM","BISSE","BITTE","BIWAK","BLASE","BLASS","BLATT",
+            "BLAUE","BLECH","BLICK","BLIEB","BLIES","BLIND","BLINK","BLITZ","BLOCK","BLOGS",
+            "BLOND","BLUES","BLUFF","BLUME","BLUSE","BLUTE","BOARD","BOCKE","BODEN","BOGEN",
+            "BOHLE","BOHNE","BOHRE","BOJEN","BOLLE","BOLZE","BOMBE","BONGO","BONUS","BONZE",
+            "BOOME","BOOTE","BORDE","BORGE","BORKE","BORTE","BOSSE","BOTEN","BOTIN","BOULE",
+            "BOXEN","BOXER","BÖDEN","BÖGEN","BÖIGE","BÖSEN","BÖSER","BÖSES","BRACH","BRAND",
+            "BRATE","BRAUE","BRAUN","BRAUT","BRAVE","BREAK","BREIT","BRETT","BRIEF","BRIES",
+            "BRIET","BRISE","BRITE","BROTE","BRUCH","BRUNN","BRUST","BUBEN","BUCHE","BUCHT",
+            "BUDEN","BUGGY","BUHEN","BUHNE","BULLE","BULLI","BUNDE","BUNTE","BURKA","BUSCH",
+            "BUSSE","BUTAN","BÜCKE","BÜGEL","BÜHNE","BÜNDE","BÜROS","BÜSTE","BÜTTE","BÜßEN",
+            "BÜßER","BYTES","CACHE","CAMPE","CAMPS","CARGO","CELLI","CELLO","CHAMP","CHAOS",
+            "CHAOT","CHARM","CHART","CHATS","CHECK","CHEFS","CHILI","CHILL","CHINO","CHIPS",
+            "CHLOR","CHORE","CHOSE","CHROM","CIDER","CIRCA","CLANS","CLEAN","CLIPS","CLOGS",
+            "CLONE","CLOUD","CLOWN","CLUBS","COACH","CODEC","CODES","CODEX","COLAS","COMBO",
+            "COMIC","COOLE","CORPS","COUCH","COUPS","COURT","COVER","CRACK","CRASH","CRAWL",
+            "CREDO","CREME","CREWS","CROSS","CROWD","CRUSH","CURRY","CYBER","DABEI","DACHS",
+            "DADDY","DAFÜR","DAHER","DAHIN","DAMEN","DAMIT","DAMPF","DANDY","DANKE","DARAN",
+            "DARIN","DARUM","DATEI","DATEN","DATES","DATIV","DATUM","DAUER","DAUNE","DAVON",
+            "DAVOR","DEALE","DEALS","DECKE","DECKS","DEGEN","DEHNE","DEICH","DEINE","DEINS",
+            "DEKAN","DEKOR","DELLE","DELTA","DEMOS","DEMUT","DENEN","DENIM","DENKE","DENKT",
+            "DEPOT","DERBE","DERBY","DEREN","DERER","DESTO","DETOX","DEUTE","DEVOT","DÄMME",
+            "DÄNEN","DÄRME","DICHT","DICKE","DIEBE","DIELE","DIENE","DIENT","DIESE","DILLE",
+            "DIMME","DINAR","DINER","DINGE","DINGO","DIODE","DIPOL","DISCO","DISKO","DIVAS",
+            "DIVEN","DIWAN","DOCHT","DOCKE","DOCKS","DOGEN","DOGGE","DOGMA","DOHLE","DOLCH",
+            "DOLDE","DOLLE","DOMEN","DONOR","DONUT","DOOFE","DORNE","DORRE","DOSEN","DOSIS",
+            "DÖNER","DÖSEN","DRAHT","DRALL","DRAMA","DRANG","DRAUF","DRECK","DREHE","DREHT",
+            "DREIN","DRESS","DRIFT","DRILL","DRINK","DRITT","DRIVE","DROHE","DROHT","DROPS",
+            "DRUCK","DRUSE","DRÜSE","DUALE","DUCKE","DUDEL","DUDEN","DUELL","DUETT","DUFTE",
+            "DULDE","DUMME","DUMMY","DUMPF","DUNEN","DUNST","DURCH","DURST","DUSEL","DUZEN",
+            "DÜNEN","DÜNGE","DÜNKE","DÜNNE","DÜRFE","DÜRRE","DÜSEN","EBBEN","EBENE","EBNEN",
+            "ECHOS","ECHSE","ECHTE","ECKEN","ECKIG","EDIKT","EDLEM","EDLEN","EDLER","EDLES",
+            "EFEUS","EGALE","EGELN","EGGEN","EHERN","EHREN","EIBEN","EICHE","EIDEN","EIFER",
+            "EIGEN","EIGNE","EILEN","EILIG","EIMER","EINEM","EINEN","EINER","EINES","EINIG",
+            "EINST","EISEN","EISIG","EITEL","EITER","EITLE","EKELN","EKLAT","EKLIG","EKZEM",
+            "ELCHE","ELEND","ELFEN","ELFER","ELITE","ELLEN","EMAIL","EMIRS","EMOJI","EMPOR",
+            "EMSIG","ENDEN","ENDET","ENGEL","ENGEM","ENGEN","ENGER","ENGES","ENKEL","ENORM",
+            "ENTEN","ENZYM","ERBAT","ERBEN","ERBIN","ERBOT","ERBSE","ERDEN","ERDIG","ERGAB",
+            "ERHOB","ERIKA","ERKER","ERKOR","ERLAG","ERLEN","ERLÖS","ERNST","ERNTE","ERSTE",
+            "ERZEN","ERZOG","ESCHE","ESELN","ESSAY","ESSEN","ESSER","ESSIG","ETAGE","ETATS",
+            "ETHAN","ETHER","ETHIK","ETHOS","ETUIS","ETÜDE","ETWAS","EULEN","EUREM","EUREN",
+            "EURER","EURES","EUROS","EUTER","EVENT","EWIGE","EXAKT","EXILE","EXOTE","EXTRA",
+            "FABEL","FACHE","FADEM","FADEN","FADER","FADES","FAHLE","FAHNE","FAHRE","FAHRT",
+            "FAKEN","FAKES","FAKIR","FAKTE","FALBE","FALKE","FALLE","FALLS","FALTE","FALZE",
+            "FAMOS","FANGE","FARBE","FARCE","FARNE","FASAN","FASEN","FASER","FASSE","FASST",
+            "FASTE","FATAL","FATUM","FAULE","FAUNA","FAUNE","FAUST","FAXEN","FAZIT","FÄDEN",
+            "FÄHIG","FÄHRE","FÄHRT","FÄLLE","FÄLLT","FÄNGE","FÄNGT","FÄRBE","FÄRBT","FÄRSE",
+            "FEDER","FEGEN","FEGER","FEHDE","FEHLE","FEHLT","FEIER","FEIGE","FEILE","FEIND",
+            "FEINE","FEIST","FELGE","FELLE","FERNE","FERSE","FESCH","FESTE","FETAL","FETEN",
+            "FETTE","FETZE","FEUER","FEZEN","FIBEL","FIBER","FICHT","FIDEL","FIELE","FIEPE",
+            "FIESE","FIGHT","FIGUR","FILET","FILME","FILMT","FILZE","FINAL","FINDE","FINGE",
+            "FINNE","FINTE","FIRMA","FIRNE","FIRST","FISCH","FITTE","FIXEM","FIXEN","FIXER",
+            "FIXES","FJORD","FLACH","FLAIR","FLASH","FLAUE","FLAUM","FLECK","FLEHE","FLIEß",
+            "FLINK","FLINT","FLIPS","FLIRT","FLOPS","FLORA","FLOSS","FLOTT","FLOWS","FLUCH",
+            "FLUID","FLUKE","FLUOR","FLURE","FLUSE","FLUSS","FLUTE","FLYER","FLÖGE","FLÖHE",
+            "FLÖTE","FLÜGE","FOCHT","FOKAL","FOKUS","FOLGE","FOLGT","FOLIE","FOLIO","FONDS",
+            "FOPPE","FOREN","FORKE","FORMA","FORME","FORST","FORTE","FORTS","FORUM","FOTOS",
+            "FOULE","FOULS","FOYER","FÖHNE","FÖHRE","FÖTUS","FRACK","FRAGE","FRAGT","FRAME",
+            "FRANC","FRANK","FRATZ","FREAK","FRECH","FREIE","FREMD","FREUE","FREUT","FRIES",
+            "FRISS","FRIST","FROHE","FROMM","FRONT","FROST","FRUST","FRÄSE","FRÖRE","FRÜHE",
+            "FUCHS","FUGEN","FUHRE","FUNDE","FUNKE","FUNKT","FURIE","FUROR","FUSEL","FUTON",
+            "FUTUR","FÜGEN","FÜHLE","FÜHLT","FÜHRE","FÜHRT","FÜLLE","FÜLLT","FÜNFE","FÜNFT",
+            "FÜRST","FÜßEN","GABEL","GABEN","GAFFE","GAGEN","GALAN","GALLE","GAMBA","GAMBE",
+            "GAMER","GAMES","GAMMA","GANGS","GANZE","GARBE","GARDE","GAREN","GARNE","GASEN",
+            "GASSE","GASSI","GASTE","GATTE","GAUDI","GÄBEN","GÄHNE","GÄNGE","GÄNSE","GÄREN",
+            "GÄSTE","GÄULE","GEBAR","GEBEN","GEBER","GEBET","GEBOT","GECKO","GECKS","GEHEN",
+            "GEHER","GEIER","GEIGE","GEIST","GEIZE","GELBE","GELEE","GELLE","GELTE","GEMME",
+            "GEMSE","GENAS","GENAU","GENEN","GENIE","GENOM","GENRE","GENUG","GENUS","GERBE",
+            "GERNE","GERTE","GESTE","GETAN","GETTO","GETUE","GICHT","GIFTE","GIEßE","GIEßT",
+            "GILBE","GILDE","GINGE","GIPSE","GIROS","GLANZ","GLATT","GLEIS","GLIED","GLITT",
+            "GLUCK","GLÜCK","GLÜHE","GLÜHT","GNADE","GNOME","GOLFE","GONGS","GOREN","GOSSE",
+            "GOTEN","GOTIK","GOUDA","GÖNNE","GÖREN","GRABE","GRADE","GRALE","GRAMM","GRAND",
+            "GRAPH","GRASE","GRATE","GRAUE","GRAUS","GRÄBT","GRÄME","GRÄTE","GREIF","GREIS",
+            "GRELL","GRIFF","GRILL","GRIMM","GRIND","GRIPS","GROBE","GROGS","GROLL","GROßE",
+            "GRUBE","GRUFT","GRUND","GRÜBE","GRÜNE","GRÜßE","GRÜßT","GUANO","GUAVE","GUCKE",
+            "GUCKT","GUIDE","GULLY","GUMMI","GUNST","GUPPY","GURKE","GURRE","GURTE","GURUS",
+            "GUSTO","GUTEM","GUTEN","GUTER","GUTES","GÜTER","GÜTIG","HAARE","HABEN","HABIT",
+            "HACKE","HADER","HAFEN","HAFER","HAFTE","HAGEL","HAGEN","HAGER","HAIEN","HAIKU",
+            "HAINE","HAKEN","HAKIG","HALBE","HALDE","HALLE","HALLO","HALMA","HALME","HALOS",
+            "HALSE","HALTE","HAMAM","HANSE","HAREM","HARFE","HARKE","HARNE","HARRE","HARTE",
+            "HARZE","HASEN","HASPE","HASSE","HASST","HASTE","HATTE","HAUBE","HAUCH","HAUEN",
+            "HAUER","HAUFE","HAUPT","HAUSE","HAUST","HAUTE","HÄFEN","HÄHNE","HÄKEL","HÄLFE",
+            "HÄLSE","HÄNDE","HÄNGE","HÄNGT","HÄRME","HÄRTE","HÄTTE","HÄUFE","HÄUTE","HEBEL",
+            "HEBEN","HEBER","HECHT","HECKE","HECKS","HEERE","HEFEN","HEFTE","HEGEN","HEGER",
+            "HEHLE","HEIDE","HEILE","HEILT","HEIME","HEIßE","HEIßT","HEIZE","HEIZT","HELFE",
+            "HELFT","HELIX","HELLE","HELME","HEMME","HENNA","HENNE","HERAB","HERAN","HERBE",
+            "HERDE","HERRN","HERTZ","HERUM","HERZU","HETZE","HEUEN","HEUER","HEULE","HEUTE",
+            "HIEBE","HIELT","HIEVE","HILFE","HILFT","HINAB","HINAN","HINGE","HINKE","HINKT",
+            "HINZU","HIPPE","HIRNE","HIRSE","HIRTE","HISSE","HITZE","HOBBY","HOBEL","HOBEN",
+            "HOCKE","HOFFE","HOFFT","HOHEM","HOHEN","HOHER","HOHES","HOHLE","HOLDE","HOLEN",
+            "HOLME","HOLTE","HONIG","HOPFE","HOPSA","HOPSE","HORDE","HORST","HORTE","HOSEN",
+            "HOSTS","HOTEL","HOTTE","HÖFEN","HÖHEN","HÖHER","HÖHLE","HÖHNE","HÖLLE","HÖREN",
+            "HÖRER","HÖRIG","HÖRTE","HUBEN","HUCKE","HUFEN","HUMAN","HUMID","HUMOR","HUMPE",
+            "HUMUS","HUNDE","HUNNE","HUPEN","HURRA","HUSAR","HUSCH","HUSKY","HUSTE","HÜFTE",
+            "HÜGEL","HÜLLE","HÜLSE","HÜPFE","HÜPFT","HÜRDE","HÜTEN","HÜTER","HÜTTE","HYÄNE",
+            "HYDRA","HYMNE","HYPEN","HYPES","IDEAL","IDEEN","IDIOM","IDOLE","IDYLL","IGELN",
+            "IGLUS","IHNEN","IHREM","IHREN","IHRER","IHRES","IKONE","ILTIS","IMAGE","IMAME",
+            "IMKER","IMMEN","IMMER","IMMUN","IMPFE","IMPFT","INBUS","INDEM","INDER","INDES",
+            "INDEX","INDIZ","INFAM","INFOS","INLAY","INNEN","INNIG","INPUT","INSEL","INTRO",
+            "IONEN","IRREN","IRRER","IRRES","IRRIG","IRRTE","JACHT","JACKE","JAGEN","JAGER",
+            "JAGTE","JAHRE","JAPSE","JAULE","JAUSE","JÄGER","JÄHEM","JÄHEN","JÄHER","JÄHES",
+            "JÄTEN","JEANS","JECKE","JEDEM","JEDEN","JEDER","JEDES","JEEPS","JEHER","JENEM",
+            "JENEN","JENER","JENES","JETON","JETZT","JOBBE","JOCHE","JODEL","JOGGE","JOGIS",
+            "JOKER","JOLLE","JOPPE","JOULE","JUBEL","JUCKE","JUMBO","JUNGE","JUNGS","JUNTA",
+            "JUROR","JURTE","JURYS","JUTEN","JUWEL","JUXEN","KABEL","KADER","KAHLE","KAJAK",
+            "KAJAL","KAKAO","KAKIS","KALBE","KALIF","KALKE","KALTE","KAMEL","KAMEN","KAMIN",
+            "KAMPF","KANAL","KANNE","KANON","KANTE","KANUS","KAPER","KAPPA","KAPPE","KARAT",
+            "KARGE","KARGO","KARMA","KAROS","KARRE","KARST","KARTE","KASSE","KASTE","KASUS",
+            "KATER","KATZE","KAUEN","KAUFE","KAUFT","KAUZE","KÄFER","KÄFIG","KÄHNE","KÄLTE",
+            "KÄMEN","KÄMME","KÄMPE","KÄSEN","KÄSIG","KÄUFE","KÄUZE","KEBAB","KECKE","KEFIR",
+            "KEGEL","KEHLE","KEHRE","KEHRT","KEIFE","KEILE","KEIME","KEINE","KEINS","KEKSE",
+            "KELCH","KELLE","KELTE","KENDO","KENNE","KENNT","KERBE","KERLE","KERNE","KERZE",
+            "KESSE","KETTE","KEULE","KHAKI","KICKE","KICKS","KIEKE","KIELE","KIEME","KIENE",
+            "KIEPE","KIESE","KILLE","KILOS","KILTS","KIMME","KINNE","KINOS","KIOSK","KIPPA",
+            "KIPPE","KIPPT","KIRRE","KISTE","KITAS","KITES","KITTE","KITZE","KIWIS","KLACK",
+            "KLAGE","KLAGT","KLAMM","KLANG","KLAPS","KLARE","KLARO","KLAUE","KLAUT","KLÄRE",
+            "KLÄRT","KLEBE","KLEBT","KLECK","KLEES","KLEID","KLEIE","KLEIN","KLICK","KLIFF",
+            "KLIMA","KLINK","KLIPP","KLIPS","KLONE","KLOPS","KLOTZ","KLUBS","KLUCK","KLUGE",
+            "KLUMP","KNABE","KNACK","KNALL","KNAPP","KNAST","KNAUF","KNETE","KNICK","KNIEN",
+            "KNIES","KNIFF","KNIPS","KNOPF","KNORR","KNOTE","KNUFF","KNURR","KNUTE","KOALA",
+            "KOBRA","KOCHE","KOCHT","KODEX","KOGGE","KOHLE","KOJEN","KOKEL","KOKEN","KOKON",
+            "KOKOS","KOLBE","KOLIK","KOLON","KOMAS","KOMBI","KOMBO","KOMET","KOMIK","KOMMA",
+            "KOMME","KOMMT","KONTO","KONUS","KOPIE","KOPPE","KORAN","KORKE","KORPS","KORSE",
+            "KORSO","KOSEN","KOSTE","KÖCHE","KÖDER","KÖNIG","KÖNNE","KÖNNT","KÖPFE","KÖRBE",
+            "KÖREN","KÖRNE","KÖTER","KRACH","KRAFT","KRAKE","KRAME","KRAMS","KRANE","KRANK",
+            "KRANZ","KRASS","KRATZ","KRAUL","KRAUS","KRAUT","KRÄHE","KRÄNE","KREBS","KREDO",
+            "KREIS","KREML","KREPP","KREUZ","KRIEG","KRILL","KRIMI","KRIPO","KRISE","KRONE",
+            "KROPF","KROSS","KRUME","KRUMM","KRÖNE","KRÖTE","KRÜGE","KUBEN","KUBUS","KUFEN",
+            "KUGEL","KUHLE","KULIS","KULTE","KUNDE","KUNST","KUPEE","KUPON","KUPPE","KUREN",
+            "KURIE","KURSE","KURVE","KURZE","KUSCH","KUTTE","KÜBEL","KÜCHE","KÜHLE","KÜHNE",
+            "KÜKEN","KÜNDE","KÜREN","KÜRZE","KÜSSE","KÜSST","KÜSTE","LABEL","LABEN","LABER",
+            "LABIL","LABOR","LACHE","LACHS","LACHT","LACKE","LADEN","LADER","LADYS","LAFFE",
+            "LAGEN","LAGER","LAHME","LAIBE","LAICH","LAIEN","LAKAI","LAKEN","LALLE","LAMAS",
+            "LAMME","LAMPE","LANDE","LANGE","LANGT","LANZE","LAPPE","LARGO","LARVE","LASCH",
+            "LASEN","LASER","LASSE","LASSO","LASST","LASTE","LASUR","LATEX","LATTE","LATZE",
+            "LAUBE","LAUCH","LAUEM","LAUEN","LAUER","LAUES","LAUFE","LAUGE","LAUNE","LAUSE",
+            "LAUTE","LAXEM","LAXEN","LAXER","LAXES","LÄDEN","LÄGEN","LÄHME","LÄNGE","LÄNGS",
+            "LÄRME","LÄSEN","LÄSST","LÄUFE","LÄUFT","LÄUSE","LÄUTE","LEBEN","LEBER","LEBTE",
+            "LECKE","LECKS","LEDER","LEDIG","LEERE","LEERT","LEGAL","LEGAT","LEGEN","LEGER",
+            "LEGTE","LEHEN","LEHME","LEHNE","LEHNT","LEHRE","LEHRT","LEIBE","LEIDE","LEIER",
+            "LEIHE","LEIHT","LEIME","LEINE","LEISE","LEITE","LEMMA","LEMUR","LENDE","LENKE",
+            "LENKT","LENZE","LERNE","LERNT","LESEN","LESER","LETAL","LETTE","LETZT","LEUTE",
+            "LEVEL","LIANE","LICHT","LIDER","LIDOS","LIEBE","LIEBT","LIEFE","LIEGE","LIEGT",
+            "LIEHE","LIEST","LIFTE","LIFTS","LIGEN","LIGHT","LIKEN","LIKES","LIKÖR","LILIE",
+            "LIMBO","LIMES","LIMIT","LIMOS","LINDE","LINIE","LINKE","LINKS","LINSE","LIPID",
+            "LIPPE","LISTE","LITER","LITZE","LOBBY","LOBEN","LOBES","LOBTE","LOCHE","LOCKE",
+            "LOCKT","LODEN","LODER","LOFTS","LOGEN","LOGGE","LOGIK","LOGIN","LOGIS","LOGOS",
+            "LOHEN","LOHNE","LOHNT","LOIPE","LOKAL","LOKUS","LOLLI","LOOKS","LOOPS","LORDS",
+            "LOREN","LOSEN","LOSER","LOSES","LOSTE","LOTEN","LOTOS","LOTSE","LOTTO","LOTUS",
+            "LOYAL","LÖGEN","LÖHNE","LÖSEN","LÖSER","LÖSTE","LÖTEN","LÖWEN","LÖWIN","LUCHS",
+            "LUCKE","LUDEN","LUGEN","LUKEN","LULLE","LUMEN","LUMPE","LUNAR","LUNCH","LUNGE",
+            "LUNTE","LUPEN","LUPFE","LUPUS","LURCH","LUXUS","LÜCKE","LÜDEN","LÜFTE","LÜGEN",
+            "LYRIK","MACHE","MACHO","MACHT","MACKE","MADAM","MADEN","MADIG","MAFIA","MAGEN",
+            "MAGER","MAGMA","MAGST","MAHLE","MAHNE","MAHNT","MAIEN","MAILE","MAILS","MAISE",
+            "MAJOR","MAKEL","MAKIS","MAKRO","MALEN","MALER","MALLS","MALME","MALTE","MALVE",
+            "MAMAS","MAMBA","MAMBO","MAMMA","MANCH","MANGA","MANGO","MANIE","MANKO","MANNA",
+            "MANTA","MAPPE","MARGE","MARKE","MARKT","MAROD","MASER","MASKE","MASSE","MASTE",
+            "MATCH","MATER","MATHE","MATTE","MATZE","MAUEM","MAUEN","MAUER","MAUES","MAULE",
+            "MAUSE","MAUVE","MAXIM","MAßEN","MÄDEL","MÄHEN","MÄHER","MÄHNE","MÄKEL","MÄLER",
+            "MÄRZE","MÄSTE","MÄUSE","MÄZEN","MEDIA","MEERE","MEHLE","MEHRE","MEHRT","MEIDE",
+            "MEILE","MEINE","MEINS","MEINT","MEISE","MEIST","MELDE","MELKE","MEMEN","MEMES",
+            "MEMME","MEMOS","MENGE","MENSA","MENÜS","MERCI","MERKE","MERKT","MERZE","MESSE",
+            "MESST","METAL","METER","METRO","METTE","METZE","MEUTE","MEZZO","MIAUE","MIAUT",
+            "MIEDE","MIEFE","MIENE","MIESE","MIETE","MIEZE","MIKRO","MILAN","MILBE","MILCH",
+            "MILDE","MILIZ","MILZE","MIMEN","MIMIK","MINEN","MINIS","MINNE","MINUS","MINZE",
+            "MISSE","MISST","MISTE","MITRA","MITTE","MIXEN","MIXER","MOBBE","MOBIL","MOCHI",
+            "MODAL","MODEM","MODEN","MODER","MODUL","MODUS","MOFAS","MOGEL","MOGUL","MOKKA",
+            "MOLCH","MOLEN","MOLKE","MOLLE","MONAT","MONDE","MOORE","MOOSE","MOPED","MOPPE",
+            "MOPSE","MORAL","MORDE","MORSE","MOSTE","MOTEL","MOTIV","MOTOR","MOTTE","MOTTO",
+            "MOTZE","MÖBEL","MÖGEN","MÖHRE","MÖNCH","MÖPSE","MÖWEN","MUCKE","MUCKS","MUFFE",
+            "MUFTI","MUHEN","MULCH","MULDE","MULLS","MULTI","MUMIE","MUMPS","MUNDE","MURKS",
+            "MURRE","MUSEN","MUSIG","MUSIK","MUSST","MUTEN","MUTIG","MUTTI","MÜCKE","MÜDEM",
+            "MÜDEN","MÜDER","MÜDES","MÜHEN","MÜHLE","MÜNDE","MÜNZE","MÜRBE","MÜSLI","MÜSSE",
+            "MÜSST","MÜTZE","MÜßIG","MYTHE","NABEL","NABEN","NACHO","NACHT","NACKT","NADEL",
+            "NAGEL","NAGEN","NAGER","NAHEM","NAHEN","NAHER","NAHES","NAHMT","NAHTE","NAIVE",
+            "NAMEN","NANDU","NANNY","NAPPA","NARBE","NARRE","NASAL","NASEN","NASSE","NATIV",
+            "NATUR","NÄGEL","NÄHEN","NÄHER","NÄHME","NÄHRE","NÄHRT","NÄPFE","NÄSSE","NEBEL",
+            "NEBEN","NEBST","NECKE","NEFFE","NEHME","NEHMT","NEIDE","NEIGE","NEIGT","NELKE",
+            "NENNE","NENNT","NEONS","NEPPE","NERDS","NERVE","NERVT","NERZE","NESTE","NETTE",
+            "NETTO","NETZE","NEUEM","NEUEN","NEUER","NEUES","NEUNE","NEUNT","NEXUS","NICHT",
+            "NICKE","NICKT","NIERE","NIESE","NIETE","NINJA","NIPPE","NISSE","NISTE","NITRO",
+            "NIXEN","NOBEL","NOBLE","NOCKE","NOMEN","NONNE","NOPPE","NORME","NOTAR","NOTEN",
+            "NOTIZ","NOVEN","NOVUM","NÖLEN","NÖTEN","NÖTIG","NUDEL","NUTZE","NUTZT","NÜSSE",
+            "NÜTZE","NÜTZT","NYLON","OASEN","OBERE","OBHUT","OBOEN","OCHSE","OCKER","ODEON",
+            "OFFEN","OHREN","OKAPI","OKTAN","OLDIE","OLIVE","OLYMP","OMEGA","ONKEL","OPALE",
+            "OPERN","OPFER","OPTIK","ORALE","ORBIT","ORDEN","ORDER","ORDNE","ORGAN","ORGEL",
+            "ORKAN","ORTEN","ORTET","OSTEN","OTTER","OUTEN","OVALE","OXIDE","OZEAN","PAARE",
+            "PAART","PACHT","PACKE","PACKS","PACKT","PAGEN","PAGER","PAKET","PAKTE","PALME",
+            "PAMPA","PAMPE","PANDA","PANEL","PANIK","PANNE","PAPAS","PAPPE","PAPST","PARAT",
+            "PARKA","PARKE","PARKS","PARKT","PARTS","PARTY","PASCH","PASSE","PASST","PASTA",
+            "PASTE","PATCH","PATEN","PATER","PATIN","PATIO","PATTE","PATZE","PAUKE","PAUSE",
+            "PÄSSE","PEDAL","PEGEL","PEILE","PEILT","PELZE","PENNE","PENNY","PERLE","PESOS",
+            "PESTO","PETZE","PFADE","PFAHL","PFAND","PFAUE","PFEIL","PFERD","PFIFF","PFLUG",
+            "PFOTE","PFUHL","PFUND","PHASE","PHONO","PIANO","PICKE","PICKS","PIEPE","PIEPS",
+            "PIKEN","PIKSE","PILLE","PILOT","PILZE","PINIE","PINKE","PINNE","PINTE","PIRAT",
+            "PISTE","PIXEL","PIZZA","PLAGE","PLAGT","PLAID","PLANE","PLANT","PLATT","PLATZ",
+            "PLAYA","PLAZA","PLEBS","PLUMP","PLÄNE","POCHE","POCHT","POCKE","POINT","POKAL",
+            "POKER","POLAR","POLEN","POLIG","POLIS","POLKA","POLLE","POLYP","PONYS","POOLS",
+            "POPEL","POPEN","POREN","PORIG","PORTE","PORTO","POSEN","POSER","POSSE","POSTE",
+            "POWER","PÖBEL","PÖKEL","PÖTTE","PRALL","PRÄGE","PRÄGT","PREIS","PRIMA","PRIME",
+            "PRINT","PRINZ","PRIOR","PRISE","PROBE","PROBT","PROFI","PROLL","PROMI","PROMO",
+            "PROSA","PROST","PROXY","PRUNK","PRÜDE","PRÜFE","PRÜFT","PSALM","PUCKS","PUDEL",
+            "PUDER","PUFFE","PULEN","PULKE","PULLE","PULLI","PULPA","PULSE","PULTE","PUMAS",
+            "PUMPE","PUMPS","PUMPT","PUNCH","PUNKS","PUNKT","PUPEN","PUPPE","PUREM","PUREN",
+            "PURER","PURES","PUSTE","PUTEN","PUTER","PUTTE","PUTZE","PUTZT","PÜREE","PYLON",
+            "QUACK","QUADS","QUAKE","QUALM","QUANT","QUARK","QUART","QUARZ","QUASI","QUÄLE",
+            "QUÄLT","QUEEN","QUEER","QUELL","QUERE","QUEST","QUEUE","QUICK","QUILT","QUINT",
+            "QUIRL","QUITT","QUOTA","QUOTE","RABBI","RABEN","RACHE","RACKS","RADAR","RADAU",
+            "RADEL","RADIO","RADON","RAFFE","RAGEN","RAHME","RAINE","RALLY","RAMEN","RAMME",
+            "RAMPE","RANKE","RAPID","RAPPE","RAPSE","RAREM","RAREN","RARER","RARES","RASCH",
+            "RASEN","RASER","RASSE","RASTE","RATEN","RATET","RATIO","RATTE","RAUBE","RAUBT",
+            "RAUCH","RAUEM","RAUEN","RAUER","RAUES","RAUFE","RAUKE","RAUNE","RAUPE","RAUTE",
+            "RAVER","RAVES","RAYON","RÄCHE","RÄDER","RÄNDE","RÄNGE","RÄNKE","RÄTEN","RÄTIN",
+            "RÄUME","RÄUMT","REALE","REBEN","REBUS","RECKE","REDEN","REDET","REDOX","REEDE",
+            "REELL","REFFE","REGAL","REGEL","REGEM","REGEN","REGER","REGES","REGIE","REGNE",
+            "REHEN","REIBE","REIBT","REICH","REIFE","REIFT","REIHE","REIHT","REIME","REIMT",
+            "REINE","REISE","REIST","REITE","REIZE","REIZT","REIßE","REIßT","REMIX","RENAL",
+            "RENKE","RENNE","RENNT","RENTE","RESET","RESTE","RETRO","RETTE","REUEN","REUIG",
+            "REUSE","REVUE","RHINO","RIEBE","RIEDE","RIEFE","RIEGE","RIESE","RIETE","RIFFE",
+            "RIGID","RIGOR","RILLE","RINDE","RINGE","RINGS","RINGT","RINNE","RINNT","RIPPE",
+            "RISPE","RISSE","RISTE","RITEN","RITTE","RITUS","RITZE","ROBBE","ROBEN","ROBER",
+            "ROCHE","ROCKE","ROCKS","ROCKT","RODEL","RODEN","RODEO","ROGEN","ROHEM","ROHEN",
+            "ROHER","ROHES","ROHRE","ROLLE","ROLLI","ROLLO","ROLLT","ROMAN","RONDE","RONDO",
+            "ROSEN","ROSIG","ROSSE","ROSTE","ROTEM","ROTEN","ROTER","ROTES","ROTOR","ROTTE",
+            "ROUGE","ROUTE","ROWDY","ROYAL","RÖCHE","RÖCKE","RÖHRE","RÖMER","RÖSTE","RÖTEL",
+            "RÖTEN","RÖTER","RUBEL","RUBIN","RUCKE","RUDEL","RUDER","RUFEN","RUFER","RUGBY",
+            "RUHEN","RUHIG","RUHTE","RUINE","RUMBA","RUMOR","RUMPF","RUNDE","RUNEN","RUNGE",
+            "RUPIE","RUPFE","RURAL","RUSSE","RUTEN","RÜBEN","RÜCKE","RÜCKT","RÜDEM","RÜDEN",
+            "RÜDER","RÜDES","RÜGEN","RÜHME","RÜHRE","RÜHRT","RÜSTE","SACHE","SACKE","SACKS",
+            "SAFES","SAGAS","SAGEN","SAGTE","SAHEN","SAHNE","SAITE","SAKKO","SALAT","SALBE",
+            "SALDO","SALES","SALON","SALSA","SALTO","SALUT","SALVE","SALZE","SAMBA","SAMEN",
+            "SAMTE","SANFT","SANKT","SARIS","SASSE","SATIN","SATTE","SAUCE","SAUEN","SAUER",
+            "SAUFE","SAUGE","SAUNA","SAURE","SAUSE","SÄBEL","SÄCKE","SÄFTE","SÄGEN","SÄHEN",
+            "SÄLEN","SÄNGE","SÄNKE","SÄRGE","SÄSSE","SÄTZE","SÄUEN","SÄUFT","SÄUGE","SÄULE",
+            "SÄUME","SÄURE","SCANS","SCHAF","SCHAH","SCHAL","SCHAM","SCHAR","SCHAU","SCHEU",
+            "SCHOB","SCHON","SCHOR","SCHOT","SCHOß","SCHÖN","SCHUB","SCHUF","SCHUH","SCHUR",
+            "SCOOP","SCORE","SECHS","SEDAN","SEELE","SEGEL","SEGEN","SEGNE","SEHEN","SEHER",
+            "SEHNE","SEHNT","SEIDE","SEIEN","SEIFE","SEIHE","SEILE","SEINE","SEINS","SEITE",
+            "SEKTE","SELBE","SELEN","SELIG","SENAT","SENDE","SENGE","SENIL","SENKE","SENKT",
+            "SENNE","SEPIA","SEREN","SERIE","SERUM","SETZE","SETZT","SHAKE","SHIRT","SHOPS",
+            "SHORT","SHOTS","SHOWS","SICHT","SIEBE","SIECH","SIEDE","SIEGE","SIEGT","SIEHE",
+            "SIEHT","SIELE","SIEZE","SIGMA","SILBE","SILOS","SIMSE","SINGE","SINGT","SINKE",
+            "SINKT","SINNE","SINNT","SINUS","SIPPE","SIRUP","SISAL","SITAR","SITTE","SITZE",
+            "SITZT","SKALA","SKALP","SKATE","SKIER","SKIFF","SKILL","SKINS","SLANG","SLIPS",
+            "SLOTS","SLUMS","SMART","SMOGS","SNACK","SNOBS","SOCKE","SODAS","SOFAS","SOGAR",
+            "SOGEN","SOHLE","SOJAS","SOLAR","SOLCH","SOLDE","SOLEN","SOLID","SOLLE","SOLLT",
+            "SOLOS","SOMIT","SONAR","SONDE","SONGS","SONNE","SONNT","SONOR","SONST","SORGE",
+            "SORGT","SORRY","SORTE","SOUND","SOWIE","SÖHNE","SPALT","SPAMS","SPANN","SPARE",
+            "SPART","SPATE","SPATZ","SPÄHE","SPÄNE","SPÄTE","SPECK","SPEED","SPEER","SPEIE",
+            "SPELZ","SPEZI","SPIEL","SPIEN","SPIKE","SPIND","SPINS","SPION","SPITZ","SPLIT",
+            "SPORE","SPORN","SPORT","SPOTS","SPOTT","SPRAY","SPREU","SPRIT","SPUKE","SPULE",
+            "SPUND","SPURT","SPUTE","SPÜLE","SPÜLT","SPÜRE","SPÜRT","STAAT","STACH","STACK",
+            "STADT","STAGE","STAHL","STALL","STAMM","STAND","STANK","STARB","STARE","STARK",
+            "STARR","STARS","START","STATT","STAUB","STAUE","STAUS","STÄBE","STEAK","STEGE",
+            "STEHE","STEHT","STEIF","STEIG","STEIL","STEIN","STELE","STENO","STENT","STEPS",
+            "STERN","STETE","STETS","STICH","STICK","STIEG","STIEL","STIER","STIEß","STIFT",
+            "STILE","STILL","STIRB","STIRN","STOCK","STOFF","STOLA","STOLZ","STOPP","STOPS",
+            "STORE","STORY","STÖRE","STÖRT","STUBE","STUCK","STUFE","STUHL","STUMM","STUNT",
+            "STURE","STURM","STURZ","STUTE","STÜCK","STYLE","SUCHE","SUCHT","SUITE","SUJET",
+            "SULZE","SUMMA","SUMME","SUMMT","SUMPF","SUPER","SUPPE","SURFE","SURFT","SURRE",
+            "SUSHI","SUTRA","SWING","SZENE","SÜDEN","SÜHNE","SÜLZE","SÜNDE","SÜßEM","SÜßEN",
+            "SÜßER","SÜßES","TABAK","TABUS","TACHO","TACOS","TADEL","TAFEL","TAFTE","TAGEN",
+            "TAGES","TAGTE","TAIGA","TAKEL","TAKTE","TALAR","TALER","TALES","TALKS","TALON",
+            "TAMIL","TANGO","TANKE","TANKS","TANKT","TANNE","TANTE","TANZE","TANZT","TAPAS",
+            "TAPEN","TAPES","TAPIR","TAPPE","TARIF","TARNE","TARNT","TASER","TASSE","TASTE",
+            "TATAR","TATEN","TAUBE","TAUEN","TAUFE","TAUFT","TAUGE","TAUGT","TAUPE","TAXEN",
+            "TAXIS","TÄLER","TÄNZE","TÄTEN","TÄTER","TÄTIG","TEAKS","TEAMS","TEDDY","TEERE",
+            "TEICH","TEIGE","TEILE","TEILS","TEILT","TEINT","TELEX","TEMPI","TEMPO","TENNE",
+            "TENNO","TENOR","TERME","TERMS","TERRA","TESTE","TESTS","TEUER","TEURE","TEXTE",
+            "TEXTS","THEKE","THEMA","THESE","THETA","THRON","THUJA","TIARA","TICKE","TICKS",
+            "TIDEN","TIEFE","TIERE","TIGER","TIKKA","TILDE","TILGE","TIMEN","TIMER","TINTE",
+            "TIPIS","TIPPE","TIPPS","TIPPT","TISCH","TITAN","TITEL","TOAST","TOBAK","TOBEN",
+            "TODEN","TODES","TOFUS","TOGEN","TOKEN","TOLLE","TONAL","TONEN","TONER","TONIC",
+            "TONIG","TONNE","TONUS","TOOLS","TOPAS","TOPOS","TOREN","TORFE","TORSO","TORTE",
+            "TOSEN","TOTAL","TOTEM","TOTEN","TOTER","TOTES","TOUCH","TOURE","TOURS","TOWER",
+            "TOXIN","TÖNEN","TÖPFE","TÖRIN","TÖTEN","TRABE","TRACK","TRADE","TRAFT","TRAGE",
+            "TRAGT","TRAIL","TRAKT","TRAMP","TRAMS","TRANK","TRANS","TRAPP","TRASH","TRAUE",
+            "TRAUM","TRAUN","TRAUT","TRÄFE","TRÄGE","TRÄGT","TRÄNE","TRÄTE","TRECK","TREFF",
+            "TREND","TRETE","TREUE","TRICK","TRIEB","TRIKE","TRIOS","TRIPS","TRIST","TRITT",
+            "TROGE","TROLL","TROPE","TROPF","TROSS","TROST","TROTT","TROTZ","TRÖGE","TRÖTE",
+            "TRUCK","TRUGT","TRUHE","TRUMM","TRUNK","TRUPP","TRUST","TRÜBE","TRÜGE","TUBEN",
+            "TUBUS","TUCHE","TUFFE","TULPE","TUMOR","TUNEN","TUNER","TUNKE","TUPFE","TURBO",
+            "TURNE","TURNS","TURNT","TUSCH","TUTEN","TUTOR","TUTTI","TUTUS","TWEED","TWEET",
+            "TWILL","TWIST","TYPEN","TYPUS","TÜCKE","TÜLLE","TÜREN","TÜRME","TÜTEN","UFERN",
+            "UHREN","ULKEN","ULKIG","ULMEN","ULTRA","UMAMI","UMGAB","UMHER","UMHIN","UMKAM",
+            "UMSAH","UMTAT","UMTUN","UMWEG","UMZOG","UMZUG","UNART","UNBAR","UNGUT","UNION",
+            "UNKEN","UNMUT","UNRAT","UNRUH","UNSER","UNTAT","UNTEN","UNTER","UNZEN","URALT",
+            "URBAN","URIGE","URINE","URNEN","UROMA","UROPA","URTYP","USERN","USERS","VAGEM",
+            "VAGEN","VAGER","VAGES","VALID","VARIA","VASEN","VATER","VÄTER","VEGAN","VENEN",
+            "VENUS","VERBA","VERSE","VERSO","VESPA","VESTE","VETOS","VIBES","VIDEO","VIELE",
+            "VIERE","VIERT","VIEWS","VIKAR","VILLA","VINYL","VIOLA","VIOLE","VIPER","VIRAL",
+            "VIREN","VIRUS","VISAS","VISIT","VISOR","VISTA","VISUM","VITAL","VLIES","VLOGS",
+            "VODKA","VOGEL","VOGUE","VOILA","VOILE","VOKAL","VOLKS","VOLLE","VOLTA","VOLTE",
+            "VOLTS","VORAB","VORAN","VORIG","VORNE","VOTEN","VOTUM","VOXEL","VÖGEL","VÖGTE",
+            "WABEN","WACHE","WACHS","WACHT","WADEN","WAFER","WAFFE","WAGEN","WAGON","WAHRE",
+            "WAHRT","WAISE","WALEN","WALKE","WALLE","WALTE","WALZE","WAMPE","WANGE","WANKE",
+            "WANNE","WANST","WANZE","WARBT","WAREN","WARME","WARNE","WARNT","WARST","WARTE",
+            "WARUM","WARZE","WATEN","WATTE","WATTS","WÄGEN","WÄHLE","WÄHLT","WÄHNE","WÄHRE",
+            "WÄHRT","WÄLZE","WÄNDE","WÄREN","WÄRME","WÄRMT","WÄRST","WEBEN","WEBER","WECKE",
+            "WECKT","WEDEL","WEDER","WEGEN","WEHEN","WEHRE","WEHRT","WEICH","WEIDE","WEIHE",
+            "WEIHT","WEILE","WEILT","WEINE","WEINT","WEISE","WEIST","WEITE","WEIßE","WEIßT",
+            "WELCH","WELKE","WELLE","WELPE","WENDE","WENIG","WERBE","WERBT","WERDE","WERFE",
+            "WERFT","WERKE","WERTE","WESEN","WESIR","WESPE","WESTE","WETTE","WETZE","WHIST",
+            "WICHT","WICKE","WIDER","WIDME","WIEGE","WIEGT","WIESE","WIESO","WIEST","WIKIS",
+            "WILDE","WILLE","WINDE","WINKE","WINKS","WINKT","WIPPE","WIRBT","WIRFT","WIRKE",
+            "WIRKT","WIRRE","WIRST","WIRTE","WISSE","WISST","WITWE","WITZE","WOBEI","WOBEN",
+            "WOCHE","WODKA","WOFÜR","WOGEN","WOHER","WOHIN","WOHNE","WOHNT","WOLKE","WOLLE",
+            "WOLLT","WOMIT","WONNE","WORAN","WORTE","WORUM","WOVON","WOVOR","WÖLBE","WÖLFE",
+            "WRACK","WRANG","WUCHS","WUCHT","WULST","WUMME","WUMMS","WUNDE","WUPPE","WURDE",
+            "WURME","WURST","WURZE","WUSCH","WUSTE","WÜHLE","WÜRDE","WÜRFE","WÜRGE","WÜRZE",
+            "WÜSTE","WÜTEN","XENON","YACHT","YARDS","YETIS","YOGAS","YOGIS","YUCCA","ZACKE",
+            "ZAGEN","ZAHLE","ZAHLT","ZAHME","ZANGE","ZANKE","ZAPFE","ZAPPE","ZAREN","ZARGE",
+            "ZARIN","ZARTE","ZAUSE","ZÄHEM","ZÄHEN","ZÄHER","ZÄHES","ZÄHLE","ZÄHLT","ZÄHME",
+            "ZÄHNE","ZÄNKE","ZÄPFE","ZÄUNE","ZEBRA","ZECHE","ZECKE","ZEDER","ZEHEN","ZEHNE",
+            "ZEHNT","ZEIGE","ZEIGT","ZEIHE","ZEILE","ZELLE","ZELOT","ZELTE","ZENIT","ZERRE",
+            "ZESTE","ZETER","ZEUGE","ZEUGT","ZICKE","ZIDER","ZIEGE","ZIEHE","ZIEHT","ZIELE",
+            "ZIELT","ZIEME","ZIEPE","ZIERE","ZIMTE","ZINKE","ZINNE","ZINSE","ZIPPE","ZIRKA",
+            "ZIRPE","ZISCH","ZITAT","ZIVIL","ZIVIS","ZOBEL","ZOCKE","ZOFFE","ZOGEN","ZOLLE",
+            "ZONAL","ZONEN","ZOOMS","ZOTTE","ZÖGEN","ZÖGER","ZÖLLE","ZÖPFE","ZUBAU","ZUCHT",
+            "ZUCKE","ZUDEM","ZUGAB","ZUGES","ZUGIG","ZUKAM","ZULAS","ZUMAL","ZUNFT","ZUNGE",
+            "ZUPFE","ZURRE","ZURUF","ZUSAH","ZUTAT","ZUTUN","ZUVOR","ZUZOG","ZUZUG","ZWANG",
+            "ZWECK","ZWEIG","ZWEIT","ZWERG","ZWICK","ZWIRN","ZWIST","ZWÖLF","ZYNIK","ZYSTE",
+            "ZÜCKE","ZÜGEL","ZÜGEN","ZÜGIG","ZÜNDE","ZÜRNE","ÄCHTE","ÄCHZE","ÄCKER","ÄFFEN",
+            "ÄFFIN","ÄHNEL","ÄHREN","ÄLTER","ÄMTER","ÄNDER","ÄPFEL","ÄRGER","ÄRMEL","ÄRMER",
+            "ÄRZTE","ÄSTEN","ÄSTIG","ÄTHER","ÄTHYL","ÄTZEN","ÄUGEN","ÖDEME","ÖFTER","ÖHREN",
+            "ÖLIGE","ÖLUNG","ÜBELS","ÜBERM","ÜBERN","ÜBERS","ÜBLEM","ÜBLEN","ÜBLER","ÜBLES",
+            "ÜBUNG","ÜPPIG"
+        ].filter(w => /^[A-ZÄÖÜß]{5}$/.test(w));
+
+        const UNIQUE_COMMON = [...new Set(COMMON_WORDS)];
+        let ALL_VALID_WORDS = new Set(UNIQUE_COMMON);
+        let TARGET_POOL = [...UNIQUE_COMMON];
+
+        // ============================================================
+        // 4. SPIELZUSTAND & KONSTANTEN
+        // ============================================================
+        const MAX_ROWS = 6;
+        const WORD_LENGTH = 5;
+
+        const KEYBOARD_ROWS = [
+            ["Q", "W", "E", "R", "T", "Z", "U", "I", "O", "P", "Ü"],
+            ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ö", "Ä"],
+            ["ENTER", "Y", "X", "C", "V", "B", "N", "M", "ß", "BACK"]
+        ];
+
+        // Edle Leinwand-Edition Team-Akzente (dunkle Glasfläche + subtiler farbiger Border/Glow)
+        const TEAM_THEMES = [
+            { card: "border-emerald-400/25 bg-emerald-400/[0.06]", activeCard: "border-emerald-400/75 bg-emerald-400/[0.12] shadow-[0_0_28px_-10px_rgba(52,211,153,0.45)]", text: "text-emerald-300", dot: "bg-emerald-400", badge: "bg-emerald-400/15 text-emerald-300 border border-emerald-400/35" },
+            { card: "border-amber-400/25 bg-amber-400/[0.06]", activeCard: "border-amber-400/75 bg-amber-400/[0.12] shadow-[0_0_28px_-10px_rgba(251,191,36,0.45)]", text: "text-amber-300", dot: "bg-amber-400", badge: "bg-amber-400/15 text-amber-300 border border-amber-400/35" },
+            { card: "border-sky-400/25 bg-sky-400/[0.06]", activeCard: "border-sky-400/75 bg-sky-400/[0.12] shadow-[0_0_28px_-10px_rgba(56,189,248,0.45)]", text: "text-sky-300", dot: "bg-sky-400", badge: "bg-sky-400/15 text-sky-300 border border-sky-400/35" },
+            { card: "border-purple-400/25 bg-purple-400/[0.06]", activeCard: "border-purple-400/75 bg-purple-400/[0.12] shadow-[0_0_28px_-10px_rgba(192,132,252,0.45)]", text: "text-purple-300", dot: "bg-purple-400", badge: "bg-purple-400/15 text-purple-300 border border-purple-400/35" },
+            { card: "border-rose-400/25 bg-rose-400/[0.06]", activeCard: "border-rose-400/75 bg-rose-400/[0.12] shadow-[0_0_28px_-10px_rgba(251,113,133,0.45)]", text: "text-rose-300", dot: "bg-rose-400", badge: "bg-rose-400/15 text-rose-300 border border-rose-400/35" },
+            { card: "border-cyan-400/25 bg-cyan-400/[0.06]", activeCard: "border-cyan-400/75 bg-cyan-400/[0.12] shadow-[0_0_28px_-10px_rgba(34,211,238,0.45)]", text: "text-cyan-300", dot: "bg-cyan-400", badge: "bg-cyan-400/15 text-cyan-300 border border-cyan-400/35" }
+        ];
+
+        let viewMode = "setup"; // "setup" | "game"
+        let hasActiveGame = false;
+
+        let partyConfig = {
+            style: "teams", // "teams" | "coop"
+            teams: [
+                { name: "Team 1", score: 0 },
+                { name: "Team 2", score: 0 }
+            ],
+            category: "random", // "random" | "custom"
+            customWord: "",
+            timerSeconds: 30,
+            hideKeyboard: window.innerWidth >= 768
+        };
+
+        let draftConfig = {
+            style: partyConfig.style,
+            teams: partyConfig.teams.map(t => ({ ...t })),
+            category: partyConfig.category,
+            timerSeconds: partyConfig.timerSeconds,
+            hideKeyboard: partyConfig.hideKeyboard
+        };
+
+        let targetWord = "";
+        let currentRow = 0;
+        let currentCol = 0;
+        let currentGuess = [];
+        let guesses = [];
+        let isGameOver = false;
+        let isAnimating = false;
+        let keyStates = {};
+        let gameSessionId = 0;
+
+        let roundNumber = 1;
+        let activeTeamIdx = 0;
+        let discoveredLetters = {};
+        let revealedHintPositions = new Set();
+        let usedRandomWords = new Set();
+        let turnTimerId = null;
+        let turnTimeLeft = 0;
+        let undoStack = [];
+
+        // DOM-Referenzen
+        const appHeader = document.getElementById("app-header");
+        const setupScreen = document.getElementById("setup-screen");
+        const partyHud = document.getElementById("party-hud");
+        const mainStage = document.getElementById("main-stage");
+        const boardEl = document.getElementById("board");
+        const keyboardEl = document.getElementById("keyboard");
+        const keyboardFooter = document.getElementById("keyboard-footer");
+        const toastContainer = document.getElementById("toast-container");
+        const scorePopupContainer = document.getElementById("score-popup-container");
+        const loadingOverlay = document.getElementById("loading-overlay");
+        const loadingStatus = document.getElementById("loading-status");
+        const dbBadge = document.getElementById("db-status-badge");
+        const setupDbBadge = document.getElementById("setup-db-badge");
+
+        const modalHelp = document.getElementById("modal-help");
+        const modalRound = document.getElementById("modal-round");
+        const modalPodium = document.getElementById("modal-podium");
+        const modalMp = document.getElementById("modal-mp");
+        const clientShell = document.getElementById("client-shell");
+
+        const btnSound = document.getElementById("btn-sound");
+        const btnFullscreen = document.getElementById("btn-fullscreen");
+        const btnSetupFullscreen = document.getElementById("btn-setup-fullscreen");
+        const btnMpOpen = document.getElementById("btn-mp-open");
+        const mpHeaderCount = document.getElementById("mp-header-count");
+        const mpSetupCount = document.getElementById("mp-setup-count");
+        const btnPartySetup = document.getElementById("btn-party-setup");
+
+        const roundBadge = document.getElementById("round-badge");
+        const categoryBadge = document.getElementById("category-badge");
+        const hintDisplay = document.getElementById("hint-display");
+        const timerBadge = document.getElementById("timer-badge");
+        const scoreboardEl = document.getElementById("scoreboard");
+
+        const btnUndo = document.getElementById("btn-undo");
+        const btnSkipTeam = document.getElementById("btn-skip-team");
+        const btnPodium = document.getElementById("btn-podium");
+
+        const setupTeamsSection = document.getElementById("setup-teams-section");
+        const setupTeamsList = document.getElementById("setup-teams-list");
+        const setupCustomWordBox = document.getElementById("setup-custom-word-box");
+        const inputCustomWord = document.getElementById("input-custom-word");
+        const toggleHideKbd = document.getElementById("toggle-hide-kbd");
+        const btnResetScores = document.getElementById("btn-reset-scores");
+        const btnSetupResume = document.getElementById("btn-setup-resume");
+        const btnSetupApply = document.getElementById("btn-setup-apply");
+        const btnSetupApplyLabel = document.getElementById("btn-setup-apply-label");
+
+        // ============================================================
+        // 5. ONLINE-WORTDATENBANK LADEN (MIT OFFLINE-FALLBACK)
+        // ============================================================
+        async function loadWordDatabase() {
+            const urls = [
+                "https://raw.githubusercontent.com/enz/german-wordlist/master/words",
+                "https://raw.githubusercontent.com/davidak/wortliste/master/wortliste.txt"
+            ];
+
+            let loadedOnline = false;
+
+            for (const url of urls) {
+                try {
+                    loadingStatus.textContent = "Lade deutsches Wörterbuch…";
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 4500);
+                    const res = await fetch(url, { signal: controller.signal });
+                    clearTimeout(timeout);
+
+                    if (!res.ok) continue;
+                    const text = await res.text();
+                    const lines = text.split(/\r?\n/);
+
+                    let added = 0;
+                    for (const raw of lines) {
+                        const w = raw.trim().replace(/ß/g, "\u0000").toUpperCase().replace(/\u0000/g, "ß");
+                        if (w.length === 5 && /^[A-ZÄÖÜß]{5}$/.test(w)) {
+                            ALL_VALID_WORDS.add(w);
+                            added++;
+                        }
+                    }
+                    if (added > 500) {
+                        loadedOnline = true;
+                        break;
+                    }
+                } catch {}
+            }
+
+            const countStr = ALL_VALID_WORDS.size.toLocaleString("de-DE");
+            const dotCls = loadedOnline ? "bg-emerald-400" : "bg-amber-400";
+            const statusText = loadedOnline ? `Online · ${countStr} Wörter` : `Offline · ${countStr} Wörter`;
+            const badgeHtml = `<span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span><span>${statusText}</span>`;
+
+            dbBadge.innerHTML = badgeHtml;
+            setupDbBadge.innerHTML = badgeHtml;
+
+            loadingOverlay.classList.add("opacity-0", "pointer-events-none");
+            setTimeout(() => loadingOverlay.classList.add("hidden"), 320);
+        }
+
+        // ============================================================
+        // 6. HILFSFUNKTIONEN, ANSICHTEN, SPIELFELD & TASTATUR
+        // ============================================================
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, ch => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            }[ch]));
+        }
+
+        function openModal(el) {
+            el.classList.remove("hidden");
+            el.classList.add("flex");
+        }
+
+        function closeModal(el) {
+            el.classList.add("hidden");
+            el.classList.remove("flex");
+        }
+
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else document.exitFullscreen();
+            } catch {
+                showToast("Vollbild nicht unterstützt");
+            }
+        }
+
+        function showToast(msg, duration = 1800) {
+            const toast = document.createElement("div");
+            toast.className = "px-4 py-2.5 rounded-2xl bg-[#181A20]/95 backdrop-blur-md text-[#F4F6FA] border border-white/15 font-semibold text-sm shadow-2xl transition-all duration-200 text-center";
+            toast.textContent = msg;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "-translate-y-2");
+                setTimeout(() => toast.remove(), 220);
+            }, duration);
+        }
+
+        function showScorePopup(text, colorClass = "text-emerald-300") {
+            const el = document.createElement("div");
+            el.className = `score-float font-display font-extrabold text-2xl sm:text-4xl drop-shadow-[0_6px_18px_rgba(0,0,0,0.9)] ${colorClass}`;
+            el.textContent = text;
+            scorePopupContainer.appendChild(el);
+            setTimeout(() => el.remove(), 1400);
+        }
+
+        function showSetupScreen() {
+            stopTurnTimer();
+            viewMode = "setup";
+            draftConfig = {
+                style: partyConfig.style,
+                teams: partyConfig.teams.map(t => ({ ...t })),
+                category: partyConfig.category,
+                timerSeconds: partyConfig.timerSeconds,
+                hideKeyboard: partyConfig.hideKeyboard
+            };
+            inputCustomWord.value = "";
+            inputCustomWord.type = "password";
+
+            appHeader.classList.add("hidden");
+            setupScreen.classList.remove("hidden");
+            partyHud.classList.add("hidden");
+            mainStage.classList.add("hidden");
+            mainStage.classList.remove("flex");
+            keyboardFooter.classList.add("hidden");
+
+            renderSetupScreen();
+        }
+
+        function showGameScreen() {
+            viewMode = "game";
+            setupScreen.classList.add("hidden");
+            appHeader.classList.remove("hidden");
+            partyHud.classList.remove("hidden");
+            mainStage.classList.remove("hidden");
+            mainStage.classList.add("flex");
+            updateHUD();
+        }
+
+        function buildBoard() {
+            boardEl.innerHTML = "";
+            for (let r = 0; r < MAX_ROWS; r++) {
+                const row = document.createElement("div");
+                row.id = `row-${r}`;
+                row.className = "grid grid-cols-5";
+                for (let c = 0; c < WORD_LENGTH; c++) {
+                    const tile = document.createElement("div");
+                    tile.id = `tile-${r}-${c}`;
+                    tile.className = "flex items-center justify-center font-extrabold select-none transition-colors duration-150 tile-empty";
+                    row.appendChild(tile);
+                }
+                boardEl.appendChild(row);
+            }
+        }
+
+        function buildKeyboard() {
+            keyboardEl.innerHTML = "";
+            for (const rowKeys of KEYBOARD_ROWS) {
+                const row = document.createElement("div");
+                row.className = "flex justify-center gap-1 sm:gap-1.5 w-full";
+                for (const key of rowKeys) {
+                    const btn = document.createElement("button");
+                    btn.dataset.key = key;
+                    const isWide = key === "ENTER" || key === "BACK";
+                    btn.className = `${isWide ? "px-2.5 sm:px-3.5 text-xs sm:text-sm min-w-[48px] sm:min-w-[66px]" : "flex-1 max-w-[46px] text-sm sm:text-base"} h-12 sm:h-13 rounded-xl font-bold bg-[#1D2028] hover:bg-[#272B36] border border-white/[0.08] active:scale-95 text-[#F4F6FA] transition flex items-center justify-center select-none`;
+                    if (key === "BACK") {
+                        btn.innerHTML = ICONS.backspace;
+                        btn.setAttribute("aria-label", "Löschen");
+                    } else {
+                        btn.textContent = key;
+                    }
+                    btn.addEventListener("click", () => handleInput(key));
+                    row.appendChild(btn);
+                }
+                keyboardEl.appendChild(row);
+            }
+        }
+
+        function updateKeyboardColors() {
+            const buttons = keyboardEl.querySelectorAll("button[data-key]");
+            buttons.forEach(btn => {
+                const k = btn.dataset.key;
+                if (k === "ENTER" || k === "BACK") return;
+                const state = keyStates[k];
+                btn.classList.remove("bg-[#1D2028]", "hover:bg-[#272B36]", "bg-[#121419]", "text-[#6B7280]", "tile-present", "tile-correct");
+                if (state === 2) btn.classList.add("tile-correct");
+                else if (state === 1) btn.classList.add("tile-present");
+                else if (state === 0) btn.classList.add("bg-[#121419]", "text-[#6B7280]");
+                else btn.classList.add("bg-[#1D2028]", "hover:bg-[#272B36]");
+            });
+        }
+
+        function updateControlsUI() {
+            const isTeams = partyConfig.style === "teams";
+            btnSkipTeam.classList.toggle("hidden", !isTeams);
+            btnPodium.classList.toggle("hidden", !isTeams);
+            btnUndo.disabled = undoStack.length === 0 || isAnimating;
+            keyboardFooter.classList.toggle("hidden", viewMode !== "game" || partyConfig.hideKeyboard);
+        }
+
+        function updateTimerDisplay() {
+            if (partyConfig.timerSeconds <= 0) {
+                timerBadge.classList.add("hidden");
+                return;
+            }
+            timerBadge.classList.remove("hidden");
+            timerBadge.innerHTML = `${ICONS.clock}<span>${turnTimeLeft}s</span>`;
+            if (turnTimeLeft <= 5) {
+                timerBadge.className = "inline-flex items-center gap-1.5 font-mono font-bold text-base sm:text-lg px-3.5 py-1 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-400/60 animate-pulse";
+            } else {
+                timerBadge.className = "inline-flex items-center gap-1.5 font-mono font-bold text-base sm:text-lg px-3.5 py-1 rounded-xl bg-white/[0.04] text-emerald-300 border border-emerald-400/35";
+            }
+        }
+
+        function updateHUD() {
+            roundBadge.textContent = `Runde ${roundNumber}`;
+            categoryBadge.textContent = partyConfig.category === "custom" ? "Eigenes Wort" : "Zufällige Wörter";
+
+            if (revealedHintPositions.size > 0) {
+                const mask = targetWord.split("").map((ch, idx) =>
+                    revealedHintPositions.has(idx) ? ch : "•"
+                ).join(" ");
+                hintDisplay.innerHTML = `${ICONS.bulb}<span>Tipp: ${mask}</span>`;
+                hintDisplay.classList.remove("hidden");
+            } else {
+                hintDisplay.classList.add("hidden");
+            }
+
+            if (partyConfig.style === "coop") {
+                scoreboardEl.className = "flex items-center justify-center";
+                scoreboardEl.innerHTML = `
+                    <div class="w-full py-2.5 px-4 rounded-xl bg-emerald-400/10 border border-emerald-400/25 text-center">
+                        <span class="font-display text-sm sm:text-base font-bold text-emerald-300">Alle zusammen gegen das Wort</span>
+                    </div>
+                `;
+            } else {
+                const n = partyConfig.teams.length;
+                const cols = n === 2 ? "grid-cols-2" : (n === 3 ? "grid-cols-3" : (n === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-3"));
+                scoreboardEl.className = `grid ${cols} gap-2 sm:gap-3`;
+                scoreboardEl.innerHTML = partyConfig.teams.map((t, idx) => {
+                    const theme = TEAM_THEMES[idx % TEAM_THEMES.length];
+                    const isActive = idx === activeTeamIdx && !isGameOver;
+                    return `
+                        <button type="button" data-select-team="${idx}" title="Klicken, um dieses Team aktiv zu setzen"
+                            class="text-left rounded-2xl p-2.5 sm:p-3 border transition-all duration-200 ${isActive ? theme.activeCard : theme.card + " opacity-75 hover:opacity-100"}">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full shrink-0 ${theme.dot}"></span>
+                                    <span class="text-xs sm:text-sm font-display font-bold truncate ${theme.text}">${escapeHtml(t.name)}</span>
+                                </div>
+                                ${isActive ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-white shrink-0">Dran</span>` : ""}
+                            </div>
+                            <div class="font-display text-xl sm:text-3xl font-extrabold text-[#F4F6FA] mt-1 tabular-nums">${t.score} <span class="text-xs font-medium text-[#A1A7B3]">Pkt</span></div>
+                        </button>
+                    `;
+                }).join("");
+
+                scoreboardEl.querySelectorAll("button[data-select-team]").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        if (isGameOver || isAnimating) return;
+                        const idx = Number(btn.dataset.selectTeam);
+                        if (idx !== activeTeamIdx) {
+                            activeTeamIdx = idx;
+                            SoundEngine.playTeamSwitch();
+                            updateHUD();
+                            startTurnTimer();
+                        }
+                    });
+                });
+            }
+
+            updateTimerDisplay();
+            updateControlsUI();
+            if (typeof broadcastMpState === "function") broadcastMpState();
+        }
+
+        // ============================================================
+        // 7. TIMER & SPIELLOGIK
+        // ============================================================
+        function isAnyModalOpen() {
+            return (
+                viewMode !== "game" ||
+                !loadingOverlay.classList.contains("hidden") ||
+                !modalHelp.classList.contains("hidden") ||
+                !modalRound.classList.contains("hidden") ||
+                !modalPodium.classList.contains("hidden") ||
+                !modalMp.classList.contains("hidden")
+            );
+        }
+
+        function stopTurnTimer() {
+            if (turnTimerId !== null) {
+                clearInterval(turnTimerId);
+                turnTimerId = null;
+            }
+        }
+
+        function clearCurrentRowInput() {
+            for (let c = 0; c < WORD_LENGTH; c++) {
+                const tile = document.getElementById(`tile-${currentRow}-${c}`);
+                if (tile) {
+                    tile.textContent = "";
+                    tile.classList.remove("tile-filled", "tile-pop");
+                    tile.classList.add("tile-empty");
+                }
+            }
+            currentCol = 0;
+            currentGuess = [];
+        }
+
+        function shakeRow(rowIdx) {
+            const row = document.getElementById(`row-${rowIdx}`);
+            if (!row) return;
+            row.classList.remove("row-shake");
+            void row.offsetWidth;
+            row.classList.add("row-shake");
+        }
+
+        function startTurnTimer() {
+            stopTurnTimer();
+            if (viewMode !== "game" || partyConfig.timerSeconds <= 0 || isGameOver) {
+                updateTimerDisplay();
+                return;
+            }
+            turnTimeLeft = partyConfig.timerSeconds;
+            updateTimerDisplay();
+
+            const sessionId = gameSessionId;
+            turnTimerId = setInterval(() => {
+                if (sessionId !== gameSessionId || isGameOver || viewMode !== "game") {
+                    stopTurnTimer();
+                    return;
+                }
+                if (isAnimating || isAnyModalOpen()) return;
+
+                turnTimeLeft--;
+                if (turnTimeLeft > 0 && turnTimeLeft <= 5) {
+                    SoundEngine.playTick(turnTimeLeft <= 3);
+                }
+
+                if (turnTimeLeft <= 0) {
+                    SoundEngine.playBuzzer();
+                    clearCurrentRowInput();
+                    shakeRow(currentRow);
+                    if (partyConfig.style === "teams") {
+                        activeTeamIdx = (activeTeamIdx + 1) % partyConfig.teams.length;
+                        showToast(`Zeit abgelaufen – ${partyConfig.teams[activeTeamIdx].name} ist dran`, 2200);
+                        updateHUD();
+                    } else {
+                        showToast("Zeit abgelaufen – neuer Versuch", 2000);
+                    }
+                    turnTimeLeft = partyConfig.timerSeconds;
+                }
+                updateTimerDisplay();
+                if (typeof broadcastMpTimer === "function") broadcastMpTimer();
+            }, 1000);
+        }
+
+        function evaluateGuess(guess, target) {
+            const res = [0, 0, 0, 0, 0];
+            const targetChars = target.split("");
+            const guessChars = guess.split("");
+
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (guessChars[i] === targetChars[i]) {
+                    res[i] = 2;
+                    targetChars[i] = null;
+                    guessChars[i] = null;
+                }
+            }
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (guessChars[i] !== null) {
+                    const idx = targetChars.indexOf(guessChars[i]);
+                    if (idx !== -1) {
+                        res[i] = 1;
+                        targetChars[idx] = null;
+                    }
+                }
+            }
+            return res;
+        }
+
+        function pickNextTargetWord() {
+            if (partyConfig.category === "custom" && partyConfig.customWord) {
+                const custom = partyConfig.customWord;
+                ALL_VALID_WORDS.add(custom);
+                return custom;
+            }
+            let available = TARGET_POOL.filter(w => !usedRandomWords.has(w));
+            if (available.length === 0) {
+                usedRandomWords.clear();
+                available = TARGET_POOL;
+            }
+            const chosen = available[Math.floor(Math.random() * available.length)];
+            usedRandomWords.add(chosen);
+            return chosen;
+        }
+
+        function startNewRound(incrementRound = false) {
+            gameSessionId++;
+            stopTurnTimer();
+
+            if (incrementRound) {
+                roundNumber++;
+                if (partyConfig.category === "custom") {
+                    partyConfig.category = "random";
+                    partyConfig.customWord = "";
+                }
+            }
+
+            hasActiveGame = true;
+            targetWord = pickNextTargetWord();
+            currentRow = 0;
+            currentCol = 0;
+            currentGuess = [];
+            guesses = [];
+            isGameOver = false;
+            isAnimating = false;
+            keyStates = {};
+            discoveredLetters = {};
+            revealedHintPositions = new Set();
+            undoStack = [];
+
+            closeModal(modalRound);
+            closeModal(modalPodium);
+            buildBoard();
+            updateKeyboardColors();
+            showGameScreen();
+            startTurnTimer();
+        }
+
+        function handleInput(key) {
+            if (viewMode !== "game" || isGameOver || isAnimating) return;
+
+            if (key === "BACK") {
+                if (currentCol > 0) {
+                    currentCol--;
+                    currentGuess.pop();
+                    const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+                    tile.textContent = "";
+                    tile.classList.remove("tile-filled", "tile-pop");
+                    tile.classList.add("tile-empty");
+                    SoundEngine.playDelete();
+                }
+                return;
+            }
+
+            if (key === "ENTER") {
+                submitGuess();
+                return;
+            }
+
+            if (/^[A-ZÄÖÜß]$/.test(key) && currentCol < WORD_LENGTH) {
+                currentGuess.push(key);
+                const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+                tile.textContent = key;
+                tile.classList.remove("tile-empty", "tile-pop");
+                void tile.offsetWidth;
+                tile.classList.add("tile-filled", "tile-pop");
+                currentCol++;
+                SoundEngine.playKey();
+            }
+        }
+
+        function submitGuess(submittedBy = null) {
+            if (currentGuess.length < WORD_LENGTH) {
+                shakeRow(currentRow);
+                SoundEngine.playError();
+                showToast("Zu wenig Buchstaben");
+                return;
+            }
+
+            const word = currentGuess.join("");
+            if (!ALL_VALID_WORDS.has(word)) {
+                shakeRow(currentRow);
+                SoundEngine.playError();
+                showToast("Wort nicht in der Datenbank");
+                return;
+            }
+
+            if (submittedBy) {
+                showToast(`${submittedBy}: ${word}`, 1900);
+            }
+
+            undoStack.push({
+                row: currentRow,
+                activeTeamIdx,
+                keyStates: { ...keyStates },
+                discoveredLetters: { ...discoveredLetters },
+                teamScores: partyConfig.teams.map(t => t.score)
+            });
+
+            const sessionId = gameSessionId;
+            stopTurnTimer();
+            isAnimating = true;
+            updateControlsUI();
+
+            const pattern = evaluateGuess(word, targetWord);
+            guesses.push({ word, pattern, by: submittedBy });
+
+            const rowIdx = currentRow;
+            const stateClassMap = {
+                0: "tile-absent",
+                1: "tile-present",
+                2: "tile-correct"
+            };
+            const flipDelay = 200;
+
+            for (let c = 0; c < WORD_LENGTH; c++) {
+                const tile = document.getElementById(`tile-${rowIdx}-${c}`);
+                setTimeout(() => {
+                    if (sessionId !== gameSessionId) return;
+                    tile.classList.add("tile-flip");
+                    setTimeout(() => {
+                        if (sessionId !== gameSessionId) return;
+                        tile.classList.remove("tile-filled", "tile-empty");
+                        tile.classList.add(stateClassMap[pattern[c]]);
+                        SoundEngine.playTileReveal(pattern[c], c);
+                    }, 220);
+                }, c * flipDelay);
+            }
+
+            setTimeout(() => {
+                if (sessionId !== gameSessionId) return;
+
+                let pointsEarned = 0;
+                const won = word === targetWord;
+
+                if (partyConfig.style === "teams") {
+                    for (let c = 0; c < WORD_LENGTH; c++) {
+                        const ch = word[c];
+                        const st = pattern[c];
+                        const prev = discoveredLetters[ch] || 0;
+                        if (st > prev) {
+                            if (st === 2) pointsEarned += (prev === 1 ? 15 : 25);
+                            else if (st === 1) pointsEarned += 10;
+                            discoveredLetters[ch] = st;
+                        }
+                    }
+                    if (won) {
+                        const speedBonus = (MAX_ROWS - 1 - rowIdx) * 20;
+                        pointsEarned += 100 + speedBonus;
+                    }
+                    if (pointsEarned > 0) {
+                        partyConfig.teams[activeTeamIdx].score += pointsEarned;
+                        showScorePopup(`+${pointsEarned} Pkt`, won ? "text-emerald-300" : "text-amber-300");
+                        updateHUD();
+                    }
+                }
+
+                for (let c = 0; c < WORD_LENGTH; c++) {
+                    const ch = word[c];
+                    const st = pattern[c];
+                    if (keyStates[ch] === undefined || st > keyStates[ch]) {
+                        keyStates[ch] = st;
+                    }
+                }
+                updateKeyboardColors();
+
+                if (won) {
+                    isGameOver = true;
+                    isAnimating = false;
+                    SoundEngine.playWin();
+                    ConfettiEngine.launch(180);
+                    for (let c = 0; c < WORD_LENGTH; c++) {
+                        setTimeout(() => {
+                            if (sessionId !== gameSessionId) return;
+                            document.getElementById(`tile-${rowIdx}-${c}`).classList.add("tile-bounce");
+                        }, c * 80);
+                    }
+                    if (partyConfig.style === "teams") {
+                        showToast(`${partyConfig.teams[activeTeamIdx].name} hat das Wort gelöst!`, 2400);
+                    } else {
+                        showToast("Stark gelöst!", 2000);
+                    }
+                    setTimeout(() => {
+                        if (sessionId !== gameSessionId) return;
+                        showRoundSummary(true);
+                    }, 1050);
+                } else if (currentRow === MAX_ROWS - 1) {
+                    isGameOver = true;
+                    isAnimating = false;
+                    SoundEngine.playLose();
+                    showToast(`Zielwort: ${targetWord}`, 2600);
+                    setTimeout(() => {
+                        if (sessionId !== gameSessionId) return;
+                        showRoundSummary(false);
+                    }, 1050);
+                } else {
+                    currentRow++;
+                    currentCol = 0;
+                    currentGuess = [];
+                    isAnimating = false;
+                    if (partyConfig.style === "teams") {
+                        activeTeamIdx = (activeTeamIdx + 1) % partyConfig.teams.length;
+                    }
+                    updateHUD();
+                    startTurnTimer();
+                }
+            }, WORD_LENGTH * flipDelay + 360);
+        }
+
+        function undoLastMove() {
+            if (undoStack.length === 0 || isAnimating) return;
+            const snap = undoStack.pop();
+            guesses.pop();
+            stopTurnTimer();
+            closeModal(modalRound);
+
+            isGameOver = false;
+            currentRow = snap.row;
+            currentCol = 0;
+            currentGuess = [];
+            activeTeamIdx = snap.activeTeamIdx;
+            keyStates = snap.keyStates;
+            discoveredLetters = snap.discoveredLetters;
+            partyConfig.teams.forEach((t, i) => {
+                if (snap.teamScores[i] !== undefined) t.score = snap.teamScores[i];
+            });
+
+            for (let c = 0; c < WORD_LENGTH; c++) {
+                const tile = document.getElementById(`tile-${currentRow}-${c}`);
+                if (tile) {
+                    tile.textContent = "";
+                    tile.className = "flex items-center justify-center font-extrabold select-none transition-colors duration-150 tile-empty";
+                }
+            }
+
+            updateKeyboardColors();
+            updateHUD();
+            startTurnTimer();
+            SoundEngine.playDelete();
+            showToast("Letzter Zug rückgängig gemacht");
+        }
+
+        // ============================================================
+        // 8. EINSTELLUNGSSEITE, RUNDEN-ERGEBNIS & PODIUM
+        // ============================================================
+        function setDraftTeamCount(count) {
+            const target = Math.max(2, Math.min(6, count));
+            while (draftConfig.teams.length < target) {
+                draftConfig.teams.push({
+                    name: `Team ${draftConfig.teams.length + 1}`,
+                    score: 0
+                });
+            }
+            while (draftConfig.teams.length > target) {
+                draftConfig.teams.pop();
+            }
+            renderSetupScreen();
+        }
+
+        function renderSetupScreen() {
+            document.querySelectorAll("#setup-style-options button[data-style]").forEach(btn => {
+                const active = btn.dataset.style === draftConfig.style;
+                btn.className = active
+                    ? "p-3.5 rounded-2xl border bg-emerald-400/[0.12] text-[#F4F6FA] border-emerald-400/60 shadow-[0_0_24px_-10px_rgba(52,211,153,0.45)] transition text-left flex flex-col gap-1"
+                    : "p-3.5 rounded-2xl border bg-white/[0.025] text-[#A1A7B3] border-white/[0.08] hover:border-white/15 hover:text-[#F4F6FA] transition text-left flex flex-col gap-1";
+            });
+
+            setupTeamsSection.classList.toggle("hidden", draftConfig.style !== "teams");
+
+            document.querySelectorAll("#setup-team-count-btns button[data-tcount]").forEach(btn => {
+                const active = Number(btn.dataset.tcount) === draftConfig.teams.length;
+                btn.className = active
+                    ? "w-9 h-9 rounded-xl border bg-emerald-400/20 text-emerald-300 border-emerald-400/60 text-sm font-display font-bold transition"
+                    : "w-9 h-9 rounded-xl border bg-white/[0.03] text-[#A1A7B3] border-white/[0.08] hover:border-white/20 hover:text-white text-sm font-display font-bold transition";
+            });
+
+            setupTeamsList.innerHTML = draftConfig.teams.map((t, idx) => {
+                const theme = TEAM_THEMES[idx % TEAM_THEMES.length];
+                return `
+                    <div class="flex items-center gap-2 bg-white/[0.025] border border-white/[0.08] rounded-xl p-2 focus-within:border-emerald-400/50 transition">
+                        <span class="text-xs font-display font-bold w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${theme.badge}">${idx + 1}</span>
+                        <input
+                            type="text"
+                            maxlength="20"
+                            data-team-idx="${idx}"
+                            value="${escapeHtml(t.name)}"
+                            placeholder="Team ${idx + 1}"
+                            class="flex-1 min-w-0 bg-transparent focus:outline-none px-1.5 py-1 text-sm font-medium text-[#F4F6FA] placeholder-[#767D8C] select-text"
+                        >
+                        ${hasActiveGame ? `<span class="text-xs font-mono text-[#A1A7B3] shrink-0 pr-1.5">${t.score} Pkt</span>` : ""}
+                    </div>
+                `;
+            }).join("");
+
+            setupTeamsList.querySelectorAll("input[data-team-idx]").forEach(inp => {
+                inp.addEventListener("input", e => {
+                    draftConfig.teams[Number(e.target.dataset.teamIdx)].name = e.target.value;
+                    if (typeof broadcastMpState === "function") broadcastMpState();
+                });
+            });
+
+            document.querySelectorAll("#setup-category-options button[data-cat]").forEach(btn => {
+                const active = btn.dataset.cat === draftConfig.category;
+                btn.className = active
+                    ? "py-3 px-3.5 rounded-2xl border bg-emerald-400/[0.12] text-emerald-300 border-emerald-400/60 transition flex items-center justify-center gap-2"
+                    : "py-3 px-3.5 rounded-2xl border bg-white/[0.025] text-[#A1A7B3] border-white/[0.08] hover:border-white/15 hover:text-[#F4F6FA] transition flex items-center justify-center gap-2";
+            });
+
+            setupCustomWordBox.classList.toggle("hidden", draftConfig.category !== "custom");
+
+            document.querySelectorAll("#setup-timer-options button[data-ptimer]").forEach(btn => {
+                const sec = Number(btn.dataset.ptimer);
+                btn.className = sec === draftConfig.timerSeconds
+                    ? "py-2.5 rounded-xl border bg-emerald-400/15 text-emerald-300 border-emerald-400/55 transition"
+                    : "py-2.5 rounded-xl border bg-white/[0.025] text-[#A1A7B3] border-white/[0.08] hover:border-white/15 hover:text-white transition";
+            });
+
+            toggleHideKbd.checked = draftConfig.hideKeyboard;
+
+            const hasScores = draftConfig.teams.some(t => t.score > 0);
+            btnResetScores.classList.toggle("hidden", !hasScores);
+            btnSetupResume.classList.toggle("hidden", !hasActiveGame);
+            btnSetupApplyLabel.textContent = hasActiveGame ? "Übernehmen & Neue Runde" : "Spiel starten";
+            if (typeof broadcastMpState === "function") broadcastMpState();
+        }
+
+        function renderRankBadge(rank) {
+            const styles = [
+                "bg-amber-400/20 text-amber-300 border-amber-400/45",
+                "bg-slate-300/15 text-slate-200 border-slate-300/35",
+                "bg-orange-400/15 text-orange-300 border-orange-400/35"
+            ];
+            const cls = styles[rank] || "bg-white/[0.06] text-[#A1A7B3] border-white/10";
+            return `<span class="w-8 h-8 rounded-xl border text-xs font-display font-extrabold flex items-center justify-center shrink-0 ${cls}">#${rank + 1}</span>`;
+        }
+
+        function showRoundSummary(won) {
+            const roundIcon = document.getElementById("round-icon");
+            roundIcon.innerHTML = won ? ICONS.trophy : ICONS.alertCircle;
+            roundIcon.className = won
+                ? "lw-icon-badge mx-auto mb-4"
+                : "w-13 h-13 mx-auto mb-4 rounded-2xl flex items-center justify-center bg-rose-400/12 border border-rose-400/30 text-rose-300";
+
+            document.getElementById("round-subtitle").textContent = `Runde ${roundNumber} beendet`;
+            document.getElementById("round-word").textContent = targetWord;
+
+            if (won) {
+                if (partyConfig.style === "teams") {
+                    document.getElementById("round-heading").textContent = `${partyConfig.teams[activeTeamIdx].name} löst auf!`;
+                } else {
+                    document.getElementById("round-heading").textContent = `Stark gelöst in ${guesses.length} Versuchen!`;
+                }
+            } else {
+                document.getElementById("round-heading").textContent = "Knapp daneben!";
+            }
+
+            const standingsEl = document.getElementById("round-standings");
+            if (partyConfig.style === "teams") {
+                const sorted = partyConfig.teams
+                    .map((t, idx) => ({ ...t, idx }))
+                    .sort((a, b) => b.score - a.score);
+                standingsEl.innerHTML = sorted.map((t, rank) => {
+                    const theme = TEAM_THEMES[t.idx % TEAM_THEMES.length];
+                    return `
+                        <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl border ${theme.card}">
+                            <div class="flex items-center gap-3 min-w-0">
+                                ${renderRankBadge(rank)}
+                                <span class="font-display font-bold text-base truncate ${theme.text}">${escapeHtml(t.name)}</span>
+                            </div>
+                            <span class="font-display font-extrabold text-lg text-[#F4F6FA] tabular-nums shrink-0">${t.score} <span class="text-xs font-medium text-[#A1A7B3]">Pkt</span></span>
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                standingsEl.innerHTML = "";
+            }
+
+            updateControlsUI();
+            openModal(modalRound);
+            if (typeof broadcastMpState === "function") broadcastMpState();
+        }
+
+        function showPodium() {
+            const sorted = partyConfig.teams
+                .map((t, idx) => ({ ...t, idx }))
+                .sort((a, b) => b.score - a.score);
+            document.getElementById("podium-list").innerHTML = sorted.map((t, rank) => {
+                const theme = TEAM_THEMES[t.idx % TEAM_THEMES.length];
+                return `
+                    <div class="flex items-center justify-between px-4 py-3.5 rounded-2xl border ${rank === 0 ? theme.activeCard : theme.card}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${renderRankBadge(rank)}
+                            <div class="min-w-0">
+                                <div class="font-display font-extrabold text-lg truncate ${theme.text}">${escapeHtml(t.name)}</div>
+                                <div class="text-xs text-[#A1A7B3]">Platz ${rank + 1}</div>
+                            </div>
+                        </div>
+                        <span class="font-display font-extrabold text-2xl text-[#F4F6FA] tabular-nums shrink-0">${t.score} <span class="text-xs font-medium text-[#A1A7B3]">Pkt</span></span>
+                    </div>
+                `;
+            }).join("");
+
+            SoundEngine.playWin();
+            ConfettiEngine.launch(220);
+            openModal(modalPodium);
+        }
+
+        // ============================================================
+        // 9. EVENT-LISTENER
+        // ============================================================
+        btnSound.addEventListener("click", () => {
+            const on = SoundEngine.toggle();
+            btnSound.innerHTML = on ? ICONS.volumeOn : ICONS.volumeOff;
+            btnSound.classList.toggle("text-emerald-400", on);
+            btnSound.classList.toggle("text-[#767D8C]", !on);
+            showToast(on ? "Sounds aktiviert" : "Sounds stummgeschaltet", 1200);
+        });
+
+        btnFullscreen.addEventListener("click", toggleFullscreen);
+        btnSetupFullscreen.addEventListener("click", toggleFullscreen);
+
+        document.getElementById("btn-help").addEventListener("click", () => openModal(modalHelp));
+        document.getElementById("btn-setup-help").addEventListener("click", () => openModal(modalHelp));
+        document.getElementById("close-help").addEventListener("click", () => closeModal(modalHelp));
+
+        btnPartySetup.addEventListener("click", showSetupScreen);
+        btnSetupResume.addEventListener("click", () => {
+            showGameScreen();
+            startTurnTimer();
+        });
+
+        document.querySelectorAll("#setup-style-options button[data-style]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                draftConfig.style = btn.dataset.style;
+                renderSetupScreen();
+            });
+        });
+
+        document.querySelectorAll("#setup-team-count-btns button[data-tcount]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                setDraftTeamCount(Number(btn.dataset.tcount));
+            });
+        });
+
+        document.querySelectorAll("#setup-category-options button[data-cat]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                draftConfig.category = btn.dataset.cat;
+                renderSetupScreen();
+                if (draftConfig.category === "custom") {
+                    setTimeout(() => inputCustomWord.focus(), 50);
+                }
+            });
+        });
+
+        document.getElementById("btn-toggle-custom-vis").addEventListener("click", () => {
+            inputCustomWord.type = inputCustomWord.type === "password" ? "text" : "password";
+        });
+
+        document.querySelectorAll("#setup-timer-options button[data-ptimer]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                draftConfig.timerSeconds = Number(btn.dataset.ptimer);
+                renderSetupScreen();
+            });
+        });
+
+        toggleHideKbd.addEventListener("change", () => {
+            draftConfig.hideKeyboard = toggleHideKbd.checked;
+        });
+
+        btnResetScores.addEventListener("click", () => {
+            draftConfig.teams.forEach(t => { t.score = 0; });
+            partyConfig.teams.forEach(t => { t.score = 0; });
+            roundNumber = 1;
+            renderSetupScreen();
+            showToast("Team-Punkte zurückgesetzt");
+        });
+
+        btnSetupApply.addEventListener("click", () => {
+            let customWord = "";
+            if (draftConfig.category === "custom") {
+                const raw = inputCustomWord.value.trim().replace(/ß/g, "\u0000").toUpperCase().replace(/\u0000/g, "ß");
+                if (!/^[A-ZÄÖÜß]{5}$/.test(raw)) {
+                    SoundEngine.playError();
+                    showToast("Bitte genau 5 Buchstaben eingeben!");
+                    return;
+                }
+                customWord = raw;
+            }
+
+            partyConfig = {
+                style: draftConfig.style,
+                teams: draftConfig.teams.map((t, idx) => ({
+                    name: t.name.trim() || `Team ${idx + 1}`,
+                    score: t.score || 0
+                })),
+                category: draftConfig.category,
+                customWord,
+                timerSeconds: draftConfig.timerSeconds,
+                hideKeyboard: toggleHideKbd.checked
+            };
+
+            if (activeTeamIdx >= partyConfig.teams.length) activeTeamIdx = 0;
+
+            startNewRound(false);
+            SoundEngine.playHint();
+            showToast("Spiel gestartet!", 1500);
+        });
+
+        // Moderator-Steuerleiste Events
+        document.getElementById("btn-hint").addEventListener("click", () => {
+            if (isGameOver || isAnimating) return;
+            const solvedPositions = new Set();
+            guesses.forEach(g => {
+                g.pattern.forEach((p, idx) => {
+                    if (p === 2) solvedPositions.add(idx);
+                });
+            });
+            const candidates = [];
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (!solvedPositions.has(i) && !revealedHintPositions.has(i)) candidates.push(i);
+            }
+            if (candidates.length === 0) {
+                showToast("Alle Buchstaben sind bereits bekannt!");
+                return;
+            }
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            revealedHintPositions.add(pick);
+            SoundEngine.playHint();
+            updateHUD();
+            showToast(`Tipp: Stelle ${pick + 1} ist ein "${targetWord[pick]}"`, 2600);
+        });
+
+        btnUndo.addEventListener("click", undoLastMove);
+
+        btnSkipTeam.addEventListener("click", () => {
+            if (isGameOver || isAnimating || partyConfig.style !== "teams") return;
+            activeTeamIdx = (activeTeamIdx + 1) % partyConfig.teams.length;
+            SoundEngine.playTeamSwitch();
+            updateHUD();
+            startTurnTimer();
+            showToast(`${partyConfig.teams[activeTeamIdx].name} ist dran!`);
+        });
+
+        document.getElementById("btn-toggle-kbd").addEventListener("click", () => {
+            partyConfig.hideKeyboard = !partyConfig.hideKeyboard;
+            updateControlsUI();
+        });
+
+        document.getElementById("btn-next-round").addEventListener("click", () => {
+            startNewRound(true);
+            SoundEngine.playTeamSwitch();
+        });
+
+        btnPodium.addEventListener("click", showPodium);
+
+        document.getElementById("btn-round-close").addEventListener("click", () => closeModal(modalRound));
+        document.getElementById("btn-round-next").addEventListener("click", () => startNewRound(true));
+
+        document.getElementById("btn-podium-close").addEventListener("click", () => closeModal(modalPodium));
+        document.getElementById("btn-podium-new-show").addEventListener("click", () => {
+            partyConfig.teams.forEach(t => { t.score = 0; });
+            roundNumber = 1;
+            activeTeamIdx = 0;
+            closeModal(modalPodium);
+            showSetupScreen();
+        });
+
+        [modalHelp, modalRound, modalPodium, modalMp].forEach(modal => {
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) closeModal(modal);
+            });
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === "Escape") {
+                closeModal(modalHelp);
+                closeModal(modalRound);
+                closeModal(modalPodium);
+                closeModal(modalMp);
+                return;
+            }
+            if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+            if (isAnyModalOpen()) return;
+            if (e.key === "Enter") {
+                e.preventDefault();
+                handleInput("ENTER");
+            } else if (e.key === "Backspace") {
+                handleInput("BACK");
+            } else if (e.key.length === 1) {
+                const upper = e.key === "ß" ? "ß" : e.key.toUpperCase();
+                if (/^[A-ZÄÖÜß]$/.test(upper)) handleInput(upper);
+            }
+        });
+
+        // ============================================================
+        // 10. QR-CODE MEHRSPIELER-ENGINE (PEERJS HOST & SMARTPHONE-CLIENT)
+        // ============================================================
+        const urlParams = new URLSearchParams(window.location.search);
+        const joinCodeParam = (urlParams.get("join") || "").trim().toUpperCase();
+
+        const mp = {
+            active: false,
+            roomCode: "",
+            peer: null,
+            allConns: new Map(), // peerId -> conn (auch vor JOIN für Live-Team-Sync)
+            players: new Map()   // peerId -> { conn, name, teamIdx }
+        };
+
+        function generateRoomCode() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let code = "";
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+
+        function getJoinUrl(code) {
+            const base = window.location.href.split("?")[0].split("#")[0];
+            return `${base}?join=${encodeURIComponent(code)}`;
+        }
+
+        function getActiveTeamsForSync() {
+            const src = viewMode === "setup" ? draftConfig : partyConfig;
+            return src.teams.map((t, idx) => ({
+                name: (t.name || "").trim() || `Team ${idx + 1}`,
+                score: t.score || 0
+            }));
+        }
+
+        function getPublicStateForClients() {
+            const src = viewMode === "setup" ? draftConfig : partyConfig;
+            const hintMask = targetWord
+                ? targetWord.split("").map((ch, idx) => revealedHintPositions.has(idx) ? ch : null)
+                : [null, null, null, null, null];
+
+            return {
+                type: "STATE",
+                viewMode,
+                style: src.style,
+                teams: getActiveTeamsForSync(),
+                activeTeamIdx,
+                roundNumber,
+                guesses: guesses.map(g => ({ word: g.word, pattern: g.pattern, by: g.by || null })),
+                keyStates: { ...keyStates },
+                isGameOver,
+                won: guesses.some(g => g.word === targetWord),
+                revealedWord: isGameOver ? targetWord : null,
+                hintMask,
+                timerSeconds: src.timerSeconds,
+                turnTimeLeft
+            };
+        }
+
+        function broadcastMpTimer() {
+            if (!mp.active) return;
+            const msg = { type: "TIMER", turnTimeLeft };
+            mp.allConns.forEach(conn => {
+                try { if (conn && conn.open) conn.send(msg); } catch {}
+            });
+        }
+
+        function updateMpHostUI() {
+            const count = String(mp.players.size);
+            if (mp.active) {
+                mpHeaderCount.classList.remove("hidden");
+                mpHeaderCount.textContent = count;
+                mpSetupCount.classList.remove("hidden");
+                mpSetupCount.textContent = count;
+            } else {
+                mpHeaderCount.classList.add("hidden");
+                mpSetupCount.classList.add("hidden");
+            }
+
+            const rosterEl = document.getElementById("mp-teams-roster");
+            if (!rosterEl || !mp.active) return;
+
+            const srcStyle = viewMode === "setup" ? draftConfig.style : partyConfig.style;
+            const teams = getActiveTeamsForSync();
+
+            if (srcStyle === "coop") {
+                const allPlayers = [...mp.players.values()];
+                rosterEl.className = "grid grid-cols-1 gap-2";
+                rosterEl.innerHTML = `
+                    <div class="rounded-2xl p-3 border border-emerald-400/30 bg-emerald-400/[0.06]">
+                        <div class="text-xs font-display font-bold text-emerald-300 mb-2">Alle zusammen (${allPlayers.length})</div>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${allPlayers.length
+                                ? allPlayers.map(p => `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-white">${escapeHtml(p.name)}</span>`).join("")
+                                : `<span class="text-xs text-[#767D8C]">Noch niemand verbunden</span>`
+                            }
+                        </div>
+                    </div>
+                `;
+            } else {
+                rosterEl.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+                rosterEl.innerHTML = teams.map((t, idx) => {
+                    const theme = TEAM_THEMES[idx % TEAM_THEMES.length];
+                    const teamPlayers = [];
+                    mp.players.forEach(p => { if (p.teamIdx === idx) teamPlayers.push(p); });
+                    return `
+                        <div class="rounded-2xl p-3 border ${theme.card}">
+                            <div class="flex items-center gap-1.5 text-xs font-display font-bold ${theme.text} mb-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>
+                                <span>${escapeHtml(t.name)} (${teamPlayers.length})</span>
+                            </div>
+                            <div class="flex flex-wrap gap-1">
+                                ${teamPlayers.length
+                                    ? teamPlayers.map(p => `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-white">${escapeHtml(p.name)}</span>`).join("")
+                                    : `<span class="text-[11px] text-[#767D8C]">Noch niemand</span>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        function broadcastMpState() {
+            if (!mp.active) return;
+            const payload = getPublicStateForClients();
+            mp.allConns.forEach(conn => {
+                try { if (conn && conn.open) conn.send(payload); } catch {}
+            });
+            updateMpHostUI();
+        }
+
+        function submitWordFromRemote(word, playerName) {
+            clearCurrentRowInput();
+            const chars = word.split("");
+            for (let c = 0; c < WORD_LENGTH; c++) {
+                currentGuess.push(chars[c]);
+                const tile = document.getElementById(`tile-${currentRow}-${c}`);
+                if (tile) {
+                    tile.textContent = chars[c];
+                    tile.classList.remove("tile-empty");
+                    tile.classList.add("tile-filled");
+                }
+            }
+            currentCol = WORD_LENGTH;
+            submitGuess(playerName);
+        }
+
+        function startMultiplayerHost() {
+            if (typeof Peer === "undefined") {
+                showToast("PeerJS lädt noch oder keine Internetverbindung.");
+                return;
+            }
+            if (mp.active) return;
+
+            mp.roomCode = generateRoomCode();
+            const statusEl = document.getElementById("mp-conn-status");
+            document.getElementById("mp-lobby-inactive").classList.add("hidden");
+            document.getElementById("mp-lobby-active").classList.remove("hidden");
+            document.getElementById("mp-room-code-display").textContent = mp.roomCode;
+            statusEl.className = "text-sm font-semibold text-sky-400";
+            statusEl.textContent = "Erstelle Online-Raum…";
+
+            const qrContainer = document.getElementById("mp-qr-container");
+            qrContainer.innerHTML = "";
+            const joinUrl = getJoinUrl(mp.roomCode);
+            if (typeof QRCode !== "undefined") {
+                new QRCode(qrContainer, {
+                    text: joinUrl,
+                    width: 180,
+                    height: 180,
+                    colorDark: "#0E0F12",
+                    colorLight: "#FFFFFF",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } else {
+                qrContainer.innerHTML = `<div class="text-[11px] break-all p-2">${escapeHtml(joinUrl)}</div>`;
+            }
+
+            mp.peer = new Peer(`wortle-party-${mp.roomCode}`);
+            mp.peer.on("open", () => {
+                mp.active = true;
+                statusEl.className = "text-sm font-semibold text-emerald-400 flex items-center gap-2";
+                statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Raum online – QR-Code zum Beitreten scannen</span>`;
+                updateMpHostUI();
+                showToast(`Raum ${mp.roomCode} geöffnet`);
+            });
+
+            mp.peer.on("connection", conn => {
+                mp.allConns.set(conn.peer, conn);
+                conn.on("open", () => {
+                    try { conn.send(getPublicStateForClients()); } catch {}
+                });
+
+                conn.on("data", msg => {
+                    if (!msg || typeof msg !== "object") return;
+                    if (msg.type === "HELLO") {
+                        try { conn.send(getPublicStateForClients()); } catch {}
+                    } else if (msg.type === "JOIN") {
+                        const name = String(msg.name || "Spieler").trim().slice(0, 18) || "Spieler";
+                        const teams = getActiveTeamsForSync();
+                        let teamIdx = parseInt(msg.teamIdx, 10);
+                        if (isNaN(teamIdx) || teamIdx < 0 || teamIdx >= teams.length) teamIdx = 0;
+                        mp.players.set(conn.peer, { conn, name, teamIdx });
+                        const teamLabel = (viewMode === "setup" ? draftConfig.style : partyConfig.style) === "coop"
+                            ? "dem Spiel"
+                            : teams[teamIdx].name;
+                        showToast(`${name} ist ${teamLabel} beigetreten`);
+                        broadcastMpState();
+                    } else if (msg.type === "SUBMIT_WORD") {
+                        const p = mp.players.get(conn.peer);
+                        if (!p) return;
+                        if (viewMode !== "game" || isGameOver || isAnimating) {
+                            try { conn.send({ type: "WORD_ERROR", message: "Gerade ist keine Eingabe möglich." }); } catch {}
+                            return;
+                        }
+                        if (partyConfig.style === "teams" && p.teamIdx !== activeTeamIdx) {
+                            try { conn.send({ type: "WORD_ERROR", message: "Euer Team ist gerade nicht dran." }); } catch {}
+                            return;
+                        }
+                        const raw = String(msg.word || "").trim().replace(/ß/g, "\u0000").toUpperCase().replace(/\u0000/g, "ß");
+                        if (!/^[A-ZÄÖÜß]{5}$/.test(raw)) {
+                            try { conn.send({ type: "WORD_ERROR", message: "Bitte genau 5 Buchstaben eingeben." }); } catch {}
+                            return;
+                        }
+                        if (!ALL_VALID_WORDS.has(raw)) {
+                            try { conn.send({ type: "WORD_ERROR", message: `"${raw}" ist nicht in der Wortdatenbank.` }); } catch {}
+                            return;
+                        }
+                        try { conn.send({ type: "WORD_ACCEPTED" }); } catch {}
+                        submitWordFromRemote(raw, p.name);
+                    }
+                });
+
+                conn.on("close", () => {
+                    mp.allConns.delete(conn.peer);
+                    mp.players.delete(conn.peer);
+                    broadcastMpState();
+                });
+            });
+
+            mp.peer.on("error", err => {
+                statusEl.className = "text-sm font-semibold text-rose-400";
+                statusEl.textContent = "Verbindungsfehler: " + (err.type || "Unbekannt");
+            });
+        }
+
+        function stopMultiplayerHost() {
+            mp.allConns.forEach(c => { try { c.close(); } catch {} });
+            mp.allConns.clear();
+            mp.players.clear();
+            if (mp.peer) {
+                try { mp.peer.destroy(); } catch {}
+                mp.peer = null;
+            }
+            mp.active = false;
+            document.getElementById("mp-lobby-active").classList.add("hidden");
+            document.getElementById("mp-lobby-inactive").classList.remove("hidden");
+            updateMpHostUI();
+            showToast("QR-Raum geschlossen.");
+        }
+
+        btnMpOpen.addEventListener("click", () => {
+            updateMpHostUI();
+            openModal(modalMp);
+        });
+        document.getElementById("btn-setup-qr").addEventListener("click", () => {
+            updateMpHostUI();
+            openModal(modalMp);
+            if (!mp.active) startMultiplayerHost();
+        });
+        document.getElementById("close-mp").addEventListener("click", () => closeModal(modalMp));
+        document.getElementById("btn-mp-continue").addEventListener("click", () => closeModal(modalMp));
+        document.getElementById("btn-mp-start-room").addEventListener("click", startMultiplayerHost);
+        document.getElementById("btn-mp-stop-room").addEventListener("click", stopMultiplayerHost);
+        document.getElementById("btn-mp-copy-link").addEventListener("click", () => {
+            const url = getJoinUrl(mp.roomCode);
+            try {
+                const ta = document.createElement("textarea");
+                ta.value = url;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+                showToast("Beitritts-Link kopiert");
+            } catch {
+                showToast(url, 3000);
+            }
+        });
+
+        // ============================================================
+        // 11. SMARTPHONE-CLIENT-ENGINE (?join=CODE · LEINWAND EDITION)
+        // ============================================================
+        function initClientMode(roomCode) {
+            loadingOverlay.classList.add("hidden");
+            appHeader.classList.add("hidden");
+            setupScreen.classList.add("hidden");
+            partyHud.classList.add("hidden");
+            mainStage.classList.add("hidden");
+            keyboardFooter.classList.add("hidden");
+            clientShell.classList.remove("hidden");
+            clientShell.classList.add("flex");
+
+            const cState = {
+                connected: false,
+                joined: false,
+                myName: "",
+                myTeamIdx: 0,
+                conn: null,
+                hs: null,
+                inputChars: [],
+                errorMsg: ""
+            };
+            try { cState.myName = localStorage.getItem("wortle_party_name") || ""; } catch {}
+
+            function handleClientKey(key) {
+                const hs = cState.hs;
+                if (!cState.joined || !hs || hs.viewMode !== "game" || hs.isGameOver) return;
+                const canType = hs.style === "coop" || hs.activeTeamIdx === cState.myTeamIdx;
+                if (!canType) return;
+
+                cState.errorMsg = "";
+                if (key === "BACK") {
+                    if (cState.inputChars.length > 0) {
+                        cState.inputChars.pop();
+                        renderClient();
+                    }
+                } else if (key === "ENTER") {
+                    if (cState.inputChars.length < WORD_LENGTH) {
+                        cState.errorMsg = "Bitte 5 Buchstaben eingeben.";
+                        renderClient();
+                        return;
+                    }
+                    const word = cState.inputChars.join("");
+                    try { cState.conn.send({ type: "SUBMIT_WORD", word }); } catch {}
+                } else if (/^[A-ZÄÖÜß]$/.test(key) && cState.inputChars.length < WORD_LENGTH) {
+                    cState.inputChars.push(key);
+                    renderClient();
+                }
+            }
+
+            window.addEventListener("keydown", e => {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleClientKey("ENTER");
+                } else if (e.key === "Backspace") {
+                    handleClientKey("BACK");
+                } else if (e.key.length === 1) {
+                    const upper = e.key === "ß" ? "ß" : e.key.toUpperCase();
+                    if (/^[A-ZÄÖÜß]$/.test(upper)) handleClientKey(upper);
+                }
+            });
+
+            function renderClient() {
+                if (!cState.connected) {
+                    clientShell.innerHTML = `
+                        <div class="my-auto lw-surface rounded-[24px] p-6 text-center space-y-3">
+                            <div class="lw-icon-badge mx-auto">${ICONS.radio}</div>
+                            <h2 class="font-display text-xl font-extrabold text-[#F4F6FA]">Verbinde mit Raum ${escapeHtml(roomCode)}…</h2>
+                            <p class="text-xs sm:text-sm text-[#A1A7B3]">Bitte kurz warten. Stelle sicher, dass der QR-Raum auf dem Beamer geöffnet ist.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const hs = cState.hs;
+                const teams = (hs && hs.teams && hs.teams.length >= 2)
+                    ? hs.teams
+                    : [{ name: "Team 1", score: 0 }, { name: "Team 2", score: 0 }];
+                if (cState.myTeamIdx >= teams.length) cState.myTeamIdx = 0;
+
+                if (!cState.joined) {
+                    const isCoop = hs && hs.style === "coop";
+                    clientShell.innerHTML = `
+                        <div class="my-auto lw-surface rounded-[24px] p-5 sm:p-6 space-y-5">
+                            <div class="text-center flex flex-col items-center gap-2">
+                                <div class="lw-badge">
+                                    <span class="lw-badge-dot"></span>
+                                    <span>Raum ${escapeHtml(roomCode)}</span>
+                                </div>
+                                <div class="flex items-center gap-2.5 mt-1">
+                                    <span class="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-400/12 border border-emerald-400/25 text-emerald-400">${ICONS.grid}</span>
+                                    <h1 class="font-display text-2xl font-extrabold tracking-tight text-[#F4F6FA]">WORTLE Party</h1>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#A1A7B3] mb-1.5">Dein Name</label>
+                                <input id="c-name-input" type="text" maxlength="18" placeholder="z. B. Mia" value="${escapeHtml(cState.myName)}"
+                                    class="w-full bg-[#0E0F12]/90 border border-white/15 focus:border-emerald-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-base font-semibold text-[#F4F6FA] placeholder-[#767D8C] select-text">
+                            </div>
+
+                            ${isCoop ? `
+                                <div class="p-3 rounded-2xl bg-emerald-400/10 border border-emerald-400/30 text-center text-xs font-semibold text-emerald-300">
+                                    Modus: Alle zusammen
+                                </div>
+                            ` : `
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-[0.14em] text-[#A1A7B3] mb-1.5">Team wählen (${teams.length} Teams)</label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        ${teams.map((t, idx) => {
+                                            const theme = TEAM_THEMES[idx % TEAM_THEMES.length];
+                                            const selected = cState.myTeamIdx === idx;
+                                            return `
+                                                <button type="button" data-pick-team="${idx}"
+                                                    class="py-3 px-2.5 rounded-xl border text-sm font-display font-bold transition flex items-center justify-center gap-2 ${selected ? theme.activeCard + " " + theme.text : "bg-white/[0.03] border-white/[0.08] text-[#A1A7B3]"}">
+                                                    <span class="w-2 h-2 rounded-full ${theme.dot}"></span>
+                                                    <span class="truncate">${escapeHtml(t.name)}</span>
+                                                </button>
+                                            `;
+                                        }).join("")}
+                                    </div>
+                                </div>
+                            `}
+
+                            <button id="c-join-btn" type="button" class="lw-btn lw-btn-primary w-full py-3 text-base">
+                                Beitreten
+                            </button>
+                        </div>
+                    `;
+
+                    document.getElementById("c-name-input").addEventListener("input", e => {
+                        cState.myName = e.target.value;
+                    });
+                    clientShell.querySelectorAll("button[data-pick-team]").forEach(btn => {
+                        btn.addEventListener("click", () => {
+                            cState.myTeamIdx = Number(btn.dataset.pickTeam);
+                            renderClient();
+                        });
+                    });
+                    document.getElementById("c-join-btn").addEventListener("click", () => {
+                        const clean = cState.myName.trim();
+                        if (!clean) {
+                            showToast("Bitte gib deinen Namen ein!");
+                            return;
+                        }
+                        try { localStorage.setItem("wortle_party_name", clean); } catch {}
+                        cState.joined = true;
+                        cState.inputChars = [];
+                        cState.conn.send({ type: "JOIN", name: clean, teamIdx: cState.myTeamIdx });
+                        renderClient();
+                    });
+                    return;
+                }
+
+                if (!hs) return;
+
+                const myTeam = teams[cState.myTeamIdx] || teams[0];
+                const myTheme = TEAM_THEMES[cState.myTeamIdx % TEAM_THEMES.length];
+                const activeTeam = teams[hs.activeTeamIdx] || teams[0];
+                const isMyTurn = hs.style === "coop" || hs.activeTeamIdx === cState.myTeamIdx;
+
+                const topBar = `
+                    <div class="lw-surface rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-semibold">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full shrink-0 ${hs.style === "coop" ? "bg-emerald-400" : myTheme.dot}"></span>
+                            <span class="${hs.style === "coop" ? "text-emerald-300" : myTheme.text} truncate">
+                                ${hs.style === "coop" ? "Alle zusammen" : escapeHtml(myTeam.name)} · ${escapeHtml(cState.myName)}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${hs.viewMode === "game" && hs.timerSeconds > 0 && !hs.isGameOver ? `<span id="c-timer-val" class="inline-flex items-center gap-1 font-mono text-emerald-300">${hs.turnTimeLeft}s</span>` : ""}
+                            <button id="c-change-team" type="button" class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-[#C7CEDB] border border-white/[0.08]">Wechseln</button>
+                        </div>
+                    </div>
+                `;
+
+                if (hs.viewMode !== "game") {
+                    clientShell.innerHTML = `
+                        ${topBar}
+                        <div class="my-auto lw-surface rounded-[24px] p-6 text-center space-y-3">
+                            <div class="lw-icon-badge mx-auto">${ICONS.clock}</div>
+                            <h2 class="font-display text-lg font-extrabold text-[#F4F6FA]">Verbunden</h2>
+                            <p class="text-xs sm:text-sm text-[#A1A7B3]">Warte darauf, dass das Spiel am Beamer gestartet wird…</p>
+                        </div>
+                        <div></div>
+                    `;
+                } else {
+                    const stateClassMap = {
+                        0: "tile-absent",
+                        1: "tile-present",
+                        2: "tile-correct"
+                    };
+
+                    const hasHint = Array.isArray(hs.hintMask) && hs.hintMask.some(Boolean);
+                    const hintBar = hasHint
+                        ? `<div class="inline-flex items-center justify-center gap-1.5 w-full text-xs font-semibold text-sky-300 bg-sky-400/12 border border-sky-400/30 rounded-xl py-1.5">${ICONS.bulb}<span>Tipp: ${hs.hintMask.map(ch => ch || "•").join(" ")}</span></div>`
+                        : "";
+
+                    const currentRowIdx = hs.guesses.length;
+                    let boardHtml = `<div class="grid grid-rows-6 gap-1.5 w-full max-w-[268px] mx-auto aspect-[5/6]">`;
+                    for (let r = 0; r < MAX_ROWS; r++) {
+                        boardHtml += `<div class="grid grid-cols-5 gap-1.5">`;
+                        for (let c = 0; c < WORD_LENGTH; c++) {
+                            if (r < hs.guesses.length) {
+                                const g = hs.guesses[r];
+                                boardHtml += `<div class="flex items-center justify-center rounded-xl border-2 font-display text-lg font-extrabold ${stateClassMap[g.pattern[c]]}">${g.word[c]}</div>`;
+                            } else if (r === currentRowIdx && isMyTurn && !hs.isGameOver) {
+                                const ch = cState.inputChars[c] || "";
+                                boardHtml += `<div class="flex items-center justify-center rounded-xl border-2 font-display text-lg font-extrabold ${ch ? "tile-filled" : "tile-empty"}">${ch}</div>`;
+                            } else {
+                                boardHtml += `<div class="flex items-center justify-center rounded-xl border-2 tile-empty opacity-55"></div>`;
+                            }
+                        }
+                        boardHtml += `</div>`;
+                    }
+                    boardHtml += `</div>`;
+
+                    let bottomArea = "";
+                    if (hs.isGameOver) {
+                        bottomArea = `
+                            <div class="lw-surface border-emerald-400/35 rounded-2xl p-4 text-center space-y-1.5">
+                                <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-400">Runde ${hs.roundNumber} beendet</div>
+                                <div class="font-display text-2xl font-extrabold tracking-[0.22em] text-[#F4F6FA]">${escapeHtml(hs.revealedWord || "-----")}</div>
+                                <p class="text-xs text-[#A1A7B3]">Warte auf die nächste Runde am Beamer…</p>
+                            </div>
+                        `;
+                    } else if (isMyTurn) {
+                        let kbdHtml = `<div class="flex flex-col gap-1.5 w-full">`;
+                        for (const rowKeys of KEYBOARD_ROWS) {
+                            kbdHtml += `<div class="flex justify-center gap-1 w-full">`;
+                            for (const key of rowKeys) {
+                                const isWide = key === "ENTER" || key === "BACK";
+                                const st = hs.keyStates ? hs.keyStates[key] : undefined;
+                                let bg = "bg-[#1D2028] border border-white/[0.08] text-[#F4F6FA] active:bg-[#2A2E39]";
+                                if (key === "ENTER") bg = "bg-emerald-500 text-[#052E1F] font-extrabold active:bg-emerald-400";
+                                else if (st === 2) bg = "tile-correct border";
+                                else if (st === 1) bg = "tile-present border";
+                                else if (st === 0) bg = "bg-[#121419] border border-white/[0.04] text-[#6B7280]";
+                                const label = key === "BACK" ? ICONS.backspace : key;
+                                kbdHtml += `<button type="button" data-ckey="${key}" class="${isWide ? "px-2 min-w-[46px] text-xs" : "flex-1 text-sm"} h-11 rounded-xl font-bold transition active:scale-95 flex items-center justify-center ${bg}">${label}</button>`;
+                            }
+                            kbdHtml += `</div>`;
+                        }
+                        kbdHtml += `</div>`;
+
+                        bottomArea = `
+                            <div class="space-y-2">
+                                <div class="text-center text-xs font-semibold text-emerald-300">
+                                    Ihr seid dran – gebt euer 5-Buchstaben-Wort ein
+                                </div>
+                                ${cState.errorMsg ? `<div class="text-center text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-400/35 rounded-xl py-1.5 px-2.5">${escapeHtml(cState.errorMsg)}</div>` : ""}
+                                ${kbdHtml}
+                            </div>
+                        `;
+                    } else {
+                        bottomArea = `
+                            <div class="lw-surface rounded-2xl p-4 text-center space-y-1.5">
+                                <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A1A7B3]">Gerade am Zug</div>
+                                <div class="font-display text-lg font-extrabold text-emerald-300">${escapeHtml(activeTeam.name)}</div>
+                                <p class="text-xs text-[#A1A7B3]">Schaut auf den Beamer – gleich seid ihr wieder dran.</p>
+                            </div>
+                        `;
+                    }
+
+                    clientShell.innerHTML = `
+                        ${topBar}
+                        <div class="space-y-2">
+                            ${hintBar}
+                            ${boardHtml}
+                        </div>
+                        ${bottomArea}
+                    `;
+
+                    clientShell.querySelectorAll("button[data-ckey]").forEach(btn => {
+                        btn.addEventListener("click", () => handleClientKey(btn.dataset.ckey));
+                    });
+                }
+
+                const chBtn = document.getElementById("c-change-team");
+                if (chBtn) {
+                    chBtn.addEventListener("click", () => {
+                        cState.joined = false;
+                        cState.inputChars = [];
+                        cState.errorMsg = "";
+                        renderClient();
+                    });
+                }
+            }
+
+            renderClient();
+
+            const waitPeer = setInterval(() => {
+                if (typeof Peer === "undefined") return;
+                clearInterval(waitPeer);
+                const peer = new Peer();
+                peer.on("open", () => {
+                    const conn = peer.connect(`wortle-party-${roomCode}`, { reliable: true });
+                    cState.conn = conn;
+                    conn.on("open", () => {
+                        cState.connected = true;
+                        try { conn.send({ type: "HELLO" }); } catch {}
+                        renderClient();
+                    });
+                    conn.on("data", msg => {
+                        if (!msg || typeof msg !== "object") return;
+                        if (msg.type === "STATE") {
+                            const prevLen = cState.hs ? cState.hs.guesses.length : -1;
+                            cState.hs = msg;
+                            if (msg.guesses.length !== prevLen || msg.isGameOver) {
+                                cState.inputChars = [];
+                                cState.errorMsg = "";
+                            }
+                            renderClient();
+                        } else if (msg.type === "TIMER") {
+                            if (cState.hs) cState.hs.turnTimeLeft = msg.turnTimeLeft;
+                            const tEl = document.getElementById("c-timer-val");
+                            if (tEl) tEl.textContent = `${msg.turnTimeLeft}s`;
+                        } else if (msg.type === "WORD_ERROR") {
+                            cState.errorMsg = msg.message || "Ungültiges Wort";
+                            renderClient();
+                        } else if (msg.type === "WORD_ACCEPTED") {
+                            cState.inputChars = [];
+                            cState.errorMsg = "";
+                            renderClient();
+                        }
+                    });
+                    conn.on("close", () => {
+                        cState.connected = false;
+                        renderClient();
+                    });
+                });
+            }, 120);
+        }
+
+        // ============================================================
+        // 12. INITIALISIERUNG
+        // ============================================================
+        (async function init() {
+            if (joinCodeParam) {
+                initClientMode(joinCodeParam);
+                return;
+            }
+            buildBoard();
+            buildKeyboard();
+            showSetupScreen();
+            await loadWordDatabase();
+        })();
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' })
+                    .catch((err) => console.warn('Service Worker Fehler:', err));
+            });
+        }
+    </script>
+</body>
+</html>
