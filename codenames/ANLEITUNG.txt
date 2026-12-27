@@ -1,0 +1,44 @@
+================================================================
+ANLEITUNG: CODENAMES ALS WEB-APP (PWA) INSTALLIEREN
+(Passend zu Wavelength, Montagsmaler, Wortle DE & Hochpokern)
+================================================================
+
+1. ORDNER EINFUEGEN
+----------------------------------------------------------------
+Entpacke den Ordner "codenames" direkt in deinen Hauptordner,
+in dem bereits "wavelength", "montagsmaler", "wortle" usw. liegen.
+
+2. AUF WINDOWS INSTALLIEREN (CHROME / EDGE)
+----------------------------------------------------------------
+1. Im Explorer deinen Hauptordner oeffnen.
+2. Oben in die Adressleiste klicken, "cmd" eingeben + Enter.
+3. Server starten:
+
+   npx --yes serve -l 3000
+
+4. Im Browser oeffnen:
+   http://localhost:3000/codenames/
+
+5. Rechts in der Adressleiste auf das "Installieren"-Symbol klicken.
+6. WICHTIG: Die App nach der Installation 1x kurz mit Internet
+   oeffnen, damit React, Design & Schriftarten im Offline-Cache
+   gespeichert werden. Danach laeuft sie komplett offline!
+
+3. AUF ANDROID INSTALLIEREN (SIMPLEHTTPSERVER)
+----------------------------------------------------------------
+1. Ordner "codenames" in deinen Spiele-Hauptordner aufs Handy kopieren.
+2. SimpleHttpServer starten (index.html EIN, Alle Schnittstellen).
+3. In Chrome oeffnen:
+   http://localhost:8080/codenames/
+4. Dreipunkt-Menue -> "App installieren".
+
+4. BEGRIFFE BEARBEITEN & WORDS.JS AKTUALISIEREN
+----------------------------------------------------------------
+- Direkt in der App: Klicke auf "Begriffe-Editor" (auf dem Start-
+  bildschirm oder im Zahnrad-Menue). Neue Kategorien und Woerter
+  werden sofort lokal in der App gespeichert.
+- Exportieren: Im Editor auf "words.js exportieren" klicken.
+- Dauerhaft uebernehmen: Die heruntergeladene "words.js" im Ordner
+  "codenames/" ersetzen, kurz "npx --yes serve -l 3000" starten,
+  App oeffnen und Strg + Shift + R druecken.
+================================================================

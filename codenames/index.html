@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#d97706">
+    <title>Codenames - Ultimate Edition</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+    <!-- Babel für JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- PeerJS & QRCode für Online-Mehrspielermodus (GitHub Pages) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&family=Inter:wght@400;600;800&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+
+    <!-- Ausgelagerte Begriffe -->
+    <script src="./words.js"></script>
+
+    <style>
+        body { transition: background-color 0.5s ease, color 0.5s ease; min-height: 100vh; }
+
+        /* THEME: KLASSISCH */
+        .theme-classic { background-color: #f3f4f6; color: #1f2937; font-family: 'Inter', sans-serif; }
+        .theme-classic .card-base { background-color: #fffbeb; color: #374151; border: 2px solid #e5e7eb; box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+        .theme-classic .accent-color { color: #b45309; }
+        .theme-classic .bg-accent { background-color: #d97706; color: white; }
+
+        /* THEME: EDEL */
+        .theme-edel { background: radial-gradient(circle at 50% 0%, #1e293b 0%, #020617 100%); color: #e2e8f0; font-family: 'Lato', sans-serif; }
+        .theme-edel h1, .theme-edel h2, .theme-edel h3 { font-family: 'Playfair Display', serif; }
+        .theme-edel .card-base { background-color: rgba(255, 255, 255, 0.94); color: #0f172a; border: 1px solid #94a3b8; }
+        .theme-edel .accent-color { color: #d97706; }
+        .theme-edel .bg-accent { background: linear-gradient(135deg, #b45309 0%, #d97706 100%); color: white; }
+
+        /* THEME: DARK MODE */
+        .theme-dark { background-color: #111827; color: #f9fafb; font-family: 'Inter', sans-serif; }
+        .theme-dark .card-base { background-color: #1f2937; color: #e5e7eb; border: 1px solid #374151; }
+        .theme-dark .accent-color { color: #60a5fa; }
+        .theme-dark .bg-accent { background-color: #2563eb; color: white; }
+
+        /* THEME: WEIHNACHTEN */
+        .theme-weihnachten {
+            background-color: #0f172a;
+            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 3px);
+            background-size: 550px 550px;
+            color: #1e293b;
+            font-family: 'Roboto Slab', serif;
+            animation: snow 20s linear infinite;
+        }
+        .theme-weihnachten .card-base { background-color: #fff; border: 2px solid #b91c1c; color: #7f1d1d; }
+        .theme-weihnachten .accent-color { color: #166534; }
+        .theme-weihnachten .bg-accent { background-color: #b91c1c; color: white; }
+        .theme-weihnachten .app-container { background: rgba(255,255,255,0.92); border-radius: 1rem; padding: 1rem; margin-top: 1rem; }
+
+        /* Agenten-Farben */
+        .bg-red-agent { background-color: #ef4444; color: white; border: 4px solid #991b1b; }
+        .theme-edel .bg-red-agent { background: linear-gradient(135deg, #991b1b 0%, #ef4444 100%); border: none; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4); }
+
+        .bg-blue-agent { background-color: #3b82f6; color: white; border: 4px solid #1e40af; }
+        .theme-edel .bg-blue-agent { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); border: none; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4); }
+
+        .bg-neutral { background-color: #d1d5db; color: #374151; border: 4px solid #9ca3af; }
+        .theme-dark .bg-neutral { background-color: #374151; color: #9ca3af; border-color: #4b5563; }
+
+        .bg-black-peter {
+            background-color: #111827;
+            color: white;
+            border: 4px solid #000;
+            background-image: repeating-linear-gradient(45deg, #111827, #111827 10px, #000 10px, #000 20px);
+        }
+        .theme-weihnachten .bg-black-peter { background-color: #1c1917; border-color: #7f1d1d; background-image: none; }
+
+        .card-anim { transition: all 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        .card-anim:hover { transform: translateY(-2px); }
+
+        @keyframes snow { 0% { background-position: 0 0; } 100% { background-position: 0 550px; } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW-Registrierung:', err));
+            });
+        }
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        const STORAGE_KEY = 'codenames_custom_pools_v1';
+
+        const getBasePools = () => {
+            if (window.CODENAMES_POOLS && typeof window.CODENAMES_POOLS === 'object') {
+                return JSON.parse(JSON.stringify(window.CODENAMES_POOLS));
+            }
+            return { STANDARD: { label: "Standard", words: [] } };
+        };
+
+        const loadInitialPools = () => {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn("Konnte gespeicherte Begriffe nicht laden:", e);
+            }
+            return getBasePools();
+        };
+
+        const generateRoomCode = () => {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let code = "";
+            for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        };
+
+        const getJoinUrl = (code) => {
+            const base = window.location.href.split('?')[0].split('#')[0];
+            return base + '?join=' + encodeURIComponent(code);
+        };
+
+        // --- ICONS ---
+        const IconHome = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+        const IconEye = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>;
+        const IconEyeOff = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>;
+        const IconRefresh = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 21H3v-5"/></svg>;
+        const IconSettings = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+        const IconCheck = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+        const IconEdit = () => <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
+        const IconDownload = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
+        const IconTrash = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>;
+        const IconUndo = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>;
+
+        const THEMES = [
+            { id: 'classic', label: 'Klassisch (Beige)' },
+            { id: 'edel', label: 'Edel (Blau/Gold)' },
+            { id: 'dark', label: 'Dark Mode' },
+            { id: 'weihnachten', label: 'Weihnachten' }
+        ];
+
+        const Card = ({ word, type, isRevealed, isSpymasterMode, onClick, disabled, voters }) => {
+            let bgClass = "card-base";
+            if (isRevealed || isSpymasterMode) {
+                if (type === 'RED') bgClass = "bg-red-agent";
+                else if (type === 'BLUE') bgClass = "bg-blue-agent";
+                else if (type === 'NEUTRAL') bgClass = "bg-neutral";
+                else if (type === 'BLACK_PETER') bgClass = "bg-black-peter";
+            }
+
+            const opacityClass = (isSpymasterMode && isRevealed) ? "opacity-30 blur-[1px]" : "opacity-100";
+            const cursorClass = (disabled || isRevealed) ? "cursor-default" : "cursor-pointer hover:-translate-y-1 hover:shadow-lg";
+
+            return (
+                <div
+                    onClick={() => !disabled && !isRevealed && onClick()}
+                    className={
+                        "relative h-20 sm:h-28 rounded-lg shadow-sm flex items-center justify-center " +
+                        "text-center p-2 font-bold text-xs sm:text-base uppercase tracking-wide select-none " +
+                        "card-anim " + cursorClass + " " + bgClass + " " + opacityClass
+                    }
+                >
+                    {isSpymasterMode && isRevealed && (
+                        <div className="absolute inset-0 flex items-center justify-center z-20">
+                            <span className="text-3xl text-black/50 font-black">✓</span>
+                        </div>
+                    )}
+                    <span className={"z-10 break-words w-full " + (isRevealed && type === 'BLACK_PETER' ? 'line-through decoration-red-500' : '')}>
+                        {word}
+                    </span>
+                    {!isRevealed && voters && voters.length > 0 && (
+                        <div className="absolute bottom-1 left-1 right-1 flex flex-wrap justify-center gap-1 z-20 pointer-events-none">
+                            {voters.map((v, i) => (
+                                <span
+                                    key={i}
+                                    className={"px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black text-white shadow " + (v.team === 'RED' ? 'bg-red-600' : 'bg-blue-600')}
+                                >
+                                    {v.name}
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- QR-CODE KOMPONENTE ---
+        const QrBox = ({ text }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                if (!ref.current) return;
+                ref.current.innerHTML = '';
+                if (typeof QRCode !== 'undefined') {
+                    new QRCode(ref.current, {
+                        text,
+                        width: 192,
+                        height: 192,
+                        colorDark: "#0f172a",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } else {
+                    ref.current.textContent = text;
+                }
+            }, [text]);
+            return <div ref={ref} className="w-48 h-48 flex items-center justify-center bg-white p-2 rounded-xl shadow" />;
+        };
+
+        // --- BEGRIFFE-EDITOR KOMPONENTE ---
+        const WordEditor = ({ pools, setPools, onClose, showNotice }) => {
+            const poolKeys = Object.keys(pools);
+            const [activeKey, setActiveKey] = useState(poolKeys[0] || '');
+            const [newWordsInput, setNewWordsInput] = useState('');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [newCatName, setNewCatName] = useState('');
+            const [showNewCat, setShowNewCat] = useState(false);
+            const [confirmAction, setConfirmAction] = useState(null);
+
+            useEffect(() => {
+                if (!pools[activeKey] && poolKeys.length > 0) setActiveKey(poolKeys[0]);
+            }, [pools, activeKey]);
+
+            const activePool = pools[activeKey];
+
+            const filteredWords = useMemo(() => {
+                if (!activePool) return [];
+                const q = searchTerm.trim().toLowerCase();
+                if (!q) return activePool.words;
+                return activePool.words.filter(w => w.toLowerCase().includes(q));
+            }, [activePool, searchTerm]);
+
+            const handleAddWords = (e) => {
+                e.preventDefault();
+                if (!activePool || !newWordsInput.trim()) return;
+                const rawItems = newWordsInput.split(/[\n,;]+/).map(w => w.trim()).filter(w => w.length > 0);
+                if (rawItems.length === 0) return;
+                const existingLower = new Set(activePool.words.map(w => w.toLowerCase()));
+                const added = [];
+                rawItems.forEach(item => {
+                    if (!existingLower.has(item.toLowerCase())) {
+                        existingLower.add(item.toLowerCase());
+                        added.push(item);
+                    }
+                });
+                if (added.length === 0) {
+                    showNotice("Alle eingegebenen Begriffe existieren bereits in dieser Kategorie.", "info");
+                    setNewWordsInput('');
+                    return;
+                }
+                setPools({ ...pools, [activeKey]: { ...activePool, words: [...added, ...activePool.words] } });
+                setNewWordsInput('');
+                showNotice(added.length + " Begriff(e) hinzugefügt!", "success");
+            };
+
+            const handleDeleteWord = (wordToRemove) => {
+                if (!activePool) return;
+                setPools({ ...pools, [activeKey]: { ...activePool, words: activePool.words.filter(w => w !== wordToRemove) } });
+            };
+
+            const handleCreateCategory = (e) => {
+                e.preventDefault();
+                const label = newCatName.trim();
+                if (!label) return;
+                let key = label.toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '_').replace(/_+/g, '_');
+                if (!key) key = 'KATEGORIE_' + Date.now();
+                if (pools[key]) key = key + '_' + Math.floor(Math.random() * 1000);
+                setPools({ ...pools, [key]: { label, words: [] } });
+                setActiveKey(key);
+                setNewCatName('');
+                setShowNewCat(false);
+                showNotice('Kategorie "' + label + '" erstellt!', 'success');
+            };
+
+            const handleDeleteCategory = () => {
+                if (poolKeys.length <= 1) {
+                    showNotice("Mindestens eine Kategorie muss erhalten bleiben.", "error");
+                    setConfirmAction(null);
+                    return;
+                }
+                const updated = { ...pools };
+                delete updated[activeKey];
+                setPools(updated);
+                setActiveKey(Object.keys(updated)[0]);
+                setConfirmAction(null);
+                showNotice("Kategorie gelöscht.", "info");
+            };
+
+            const handleExportWordsJs = () => {
+                const content =
+                    "// CODENAMES - AUSGELAGERTE BEGRIFFE (words.js)\n" +
+                    "// Exportiert aus dem Codenames Begriffe-Editor\n\n" +
+                    "window.CODENAMES_POOLS = " + JSON.stringify(pools, null, 2) + ";\n";
+                const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'words.js';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showNotice("words.js wurde heruntergeladen!", "success");
+            };
+
+            const handleImportFile = (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        let text = String(ev.target.result || '').trim();
+                        const match = text.match(/window\.CODENAMES_POOLS\s*=\s*([\s\S]*?);?\s*$/);
+                        if (match) text = match[1];
+                        const parsed = JSON.parse(text);
+                        if (!parsed || typeof parsed !== 'object' || Object.keys(parsed).length === 0) throw new Error("Ungültiges Format");
+                        setPools(parsed);
+                        setActiveKey(Object.keys(parsed)[0]);
+                        showNotice("Begriffe erfolgreich importiert!", "success");
+                    } catch (err) {
+                        showNotice("Datei konnte nicht gelesen werden. Bitte eine gültige words.js wählen.", "error");
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            };
+
+            const handleResetToDefault = () => {
+                localStorage.removeItem(STORAGE_KEY);
+                const base = getBasePools();
+                setPools(base);
+                setActiveKey(Object.keys(base)[0]);
+                setConfirmAction(null);
+                showNotice("Auf Standard-Begriffe aus words.js zurückgesetzt.", "info");
+            };
+
+            return (
+                <div className="w-full card-base rounded-2xl shadow-xl p-5 sm:p-8 text-left">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-5 border-b border-black/10 mb-6">
+                        <div>
+                            <h2 className="text-2xl font-black accent-color flex items-center gap-2">
+                                <IconEdit /> Begriffe-Editor
+                            </h2>
+                            <p className="text-xs sm:text-sm opacity-70 mt-1">
+                                Änderungen werden sofort gespeichert. Exportiere die <code className="font-mono font-bold">words.js</code>, um sie dauerhaft im Ordner zu sichern.
+                            </p>
+                        </div>
+                        <button onClick={onClose} className="px-5 py-2.5 rounded-xl bg-accent font-bold text-sm shadow hover:opacity-90 transition shrink-0">
+                            Zurück zum Spiel
+                        </button>
+                    </div>
+
+                    <div className="mb-6">
+                        <div className="flex flex-wrap items-center gap-2 mb-3">
+                            {poolKeys.map(key => (
+                                <button
+                                    key={key}
+                                    onClick={() => { setActiveKey(key); setConfirmAction(null); }}
+                                    className={"px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition border " + (activeKey === key ? "bg-accent border-transparent shadow" : "bg-black/5 border-black/10 hover:bg-black/10")}
+                                >
+                                    {pools[key].label} <span className="opacity-70">({pools[key].words.length})</span>
+                                </button>
+                            ))}
+                            <button onClick={() => setShowNewCat(!showNewCat)} className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-dashed border-current opacity-75 hover:opacity-100 transition">
+                                + Neue Kategorie
+                            </button>
+                        </div>
+
+                        {showNewCat && (
+                            <form onSubmit={handleCreateCategory} className="flex flex-col sm:flex-row gap-2 p-3 rounded-xl bg-black/5 mt-2">
+                                <input type="text" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Name der neuen Kategorie..." className="flex-1 px-3 py-2 rounded-lg bg-white text-slate-900 border border-slate-300 text-sm" autoFocus />
+                                <button type="submit" className="px-4 py-2 rounded-lg bg-accent font-bold text-sm">Erstellen</button>
+                                <button type="button" onClick={() => setShowNewCat(false)} className="px-4 py-2 rounded-lg bg-black/10 font-bold text-sm">Abbrechen</button>
+                            </form>
+                        )}
+                    </div>
+
+                    {activePool && (
+                        <>
+                            <form onSubmit={handleAddWords} className="mb-6 p-4 rounded-xl bg-black/5 border border-black/10">
+                                <label className="block text-xs font-bold uppercase tracking-wider opacity-70 mb-2">
+                                    Neue Begriffe zu „{activePool.label}“ hinzufügen (Komma oder Zeilenumbruch)
+                                </label>
+                                <div className="flex flex-col sm:flex-row gap-2">
+                                    <textarea rows="2" value={newWordsInput} onChange={(e) => setNewWordsInput(e.target.value)} placeholder="z. B. Lagerfeuer, Gitarre, Zeltplatz..." className="flex-1 px-3 py-2 rounded-lg bg-white text-slate-900 border border-slate-300 text-sm resize-none" />
+                                    <button type="submit" className="px-5 py-2.5 rounded-lg bg-accent font-bold text-sm shadow hover:opacity-90 transition shrink-0">+ Hinzufügen</button>
+                                </div>
+                            </form>
+
+                            <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 mb-4">
+                                <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder={"In " + activePool.words.length + " Begriffen suchen..."} className="flex-1 px-3 py-2 rounded-lg bg-white text-slate-900 border border-slate-300 text-sm" />
+                                {poolKeys.length > 1 && (
+                                    <button onClick={() => setConfirmAction('DELETE_CAT')} className="px-3 py-2 rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                                        <IconTrash /> Kategorie löschen
+                                    </button>
+                                )}
+                            </div>
+
+                            {confirmAction === 'DELETE_CAT' && (
+                                <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-red-900 flex flex-col sm:flex-row justify-between items-center gap-2 text-sm">
+                                    <span>Kategorie <strong>„{activePool.label}“</strong> wirklich komplett löschen?</span>
+                                    <div className="flex gap-2">
+                                        <button onClick={handleDeleteCategory} className="px-3 py-1 bg-red-600 text-white rounded-lg font-bold text-xs">Ja, löschen</button>
+                                        <button onClick={() => setConfirmAction(null)} className="px-3 py-1 bg-white border border-red-200 rounded-lg font-bold text-xs">Abbrechen</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {confirmAction === 'RESET_ALL' && (
+                                <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 flex flex-col sm:flex-row justify-between items-center gap-2 text-sm">
+                                    <span>Alle eigenen Änderungen verwerfen und wieder aus <strong>words.js</strong> laden?</span>
+                                    <div className="flex gap-2">
+                                        <button onClick={handleResetToDefault} className="px-3 py-1 bg-amber-600 text-white rounded-lg font-bold text-xs">Ja, zurücksetzen</button>
+                                        <button onClick={() => setConfirmAction(null)} className="px-3 py-1 bg-white border border-amber-200 rounded-lg font-bold text-xs">Abbrechen</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="max-h-72 overflow-y-auto p-3 rounded-xl bg-black/5 border border-black/10 flex flex-wrap gap-2 mb-6">
+                                {filteredWords.length === 0 ? (
+                                    <p className="text-sm opacity-60 p-2">Keine Begriffe gefunden.</p>
+                                ) : (
+                                    filteredWords.map((word, idx) => (
+                                        <span key={word + '_' + idx} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-slate-800 border border-slate-200 text-xs sm:text-sm font-semibold shadow-sm">
+                                            <span>{word}</span>
+                                            <button onClick={() => handleDeleteWord(word)} className="text-slate-400 hover:text-red-600 font-black ml-0.5 leading-none" title="Begriff entfernen">×</button>
+                                        </span>
+                                    ))
+                                )}
+                            </div>
+                        </>
+                    )}
+
+                    <div className="pt-4 border-t border-black/10 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap gap-2">
+                            <button onClick={handleExportWordsJs} className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow transition">
+                                <IconDownload /> words.js exportieren
+                            </button>
+                            <label className="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs sm:text-sm cursor-pointer transition">
+                                words.js importieren
+                                <input type="file" accept=".js,.json" onChange={handleImportFile} className="hidden" />
+                            </label>
+                        </div>
+                        <button onClick={() => setConfirmAction('RESET_ALL')} className="px-3 py-2 rounded-xl text-xs font-bold opacity-70 hover:opacity-100 underline">
+                            Auf words.js zurücksetzen
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- SMARTPHONE CLIENT KOMPONENTE (?join=CODE) ---
+        const ClientView = ({ roomCode }) => {
+            const [connected, setConnected] = useState(false);
+            const [joined, setJoined] = useState(false);
+            const [name, setName] = useState(() => localStorage.getItem('cn_player_name') || '');
+            const [team, setTeam] = useState('RED');
+            const [role, setRole] = useState('AGENT'); // 'SPYMASTER' | 'AGENT'
+            const [hostState, setHostState] = useState(null);
+            const [secretTypes, setSecretTypes] = useState(null);
+            const [clueWord, setClueWord] = useState('');
+            const [clueCount, setClueCount] = useState(2);
+            const [myVote, setMyVote] = useState(null);
+            const [msgInfo, setMsgInfo] = useState('');
+            const connRef = useRef(null);
+
+            useEffect(() => {
+                document.body.className = 'theme-dark';
+                let peer = null;
+                const timer = setInterval(() => {
+                    if (typeof Peer === 'undefined') return;
+                    clearInterval(timer);
+                    peer = new Peer();
+                    peer.on('open', () => {
+                        const conn = peer.connect('cn-jk-' + roomCode, { reliable: true });
+                        connRef.current = conn;
+                        conn.on('open', () => {
+                            setConnected(true);
+                            try { conn.send({ type: 'HELLO' }); } catch (e) {}
+                        });
+                        conn.on('data', (msg) => {
+                            if (!msg || typeof msg !== 'object') return;
+                            if (msg.type === 'STATE') {
+                                setHostState(msg);
+                                if (msg.gamePhase !== 'GAME') setMyVote(null);
+                            } else if (msg.type === 'SECRET_KEY') {
+                                setSecretTypes(msg.types);
+                            }
+                        });
+                        conn.on('close', () => {
+                            setConnected(false);
+                            setMsgInfo('Verbindung zum Beamer getrennt.');
+                        });
+                    });
+                }, 120);
+                return () => {
+                    clearInterval(timer);
+                    try { peer && peer.destroy(); } catch (e) {}
+                };
+            }, [roomCode]);
+
+            const handleJoin = (e) => {
+                e.preventDefault();
+                const clean = name.trim();
+                if (!clean) {
+                    setMsgInfo('Bitte gib deinen Namen ein.');
+                    return;
+                }
+                localStorage.setItem('cn_player_name', clean);
+                setJoined(true);
+                setMsgInfo('');
+                if (connRef.current && connRef.current.open) {
+                    connRef.current.send({ type: 'JOIN', name: clean, team, role });
+                }
+            };
+
+            const switchRoleOrTeam = (nextTeam, nextRole) => {
+                setTeam(nextTeam);
+                setRole(nextRole);
+                if (nextRole !== 'SPYMASTER') setSecretTypes(null);
+                if (connRef.current && connRef.current.open) {
+                    connRef.current.send({ type: 'JOIN', name: name.trim() || 'Spieler', team: nextTeam, role: nextRole });
+                }
+            };
+
+            const sendClue = (e) => {
+                e.preventDefault();
+                if (!clueWord.trim()) return;
+                if (connRef.current && connRef.current.open) {
+                    connRef.current.send({ type: 'SET_CLUE', word: clueWord.trim(), count: Number(clueCount) || 1 });
+                    setClueWord('');
+                    setMsgInfo('Hinweis an den Beamer gesendet!');
+                    setTimeout(() => setMsgInfo(''), 2500);
+                }
+            };
+
+            const voteCard = (cardId) => {
+                if (!hostState || hostState.gameOver) return;
+                if (hostState.turn !== team) return;
+                const nextVote = myVote === cardId ? null : cardId;
+                setMyVote(nextVote);
+                if (connRef.current && connRef.current.open) {
+                    connRef.current.send({ type: 'VOTE_CARD', cardId: nextVote });
+                }
+            };
+
+            if (!connected) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-white">
+                        <div className="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 text-center space-y-3 shadow-2xl">
+                            <div className="text-4xl">📡</div>
+                            <h1 className="text-xl font-black">Verbinde mit Raum {roomCode}...</h1>
+                            <p className="text-sm text-slate-400">{msgInfo || 'Bitte kurz warten. Stelle sicher, dass der Raum am Beamer geöffnet ist.'}</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (!joined) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-white">
+                        <form onSubmit={handleJoin} className="max-w-sm w-full bg-slate-900 border border-slate-700 rounded-2xl p-6 space-y-5 shadow-2xl">
+                            <div className="text-center">
+                                <div className="text-2xl font-black text-amber-400 tracking-tight uppercase">Codenames</div>
+                                <div className="text-xs font-bold text-slate-400 mt-0.5">Raum {roomCode}</div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold uppercase text-slate-400 mb-1.5">Dein Name</label>
+                                <input
+                                    type="text"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder="z. B. Lukas"
+                                    maxLength={18}
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold focus:outline-none focus:border-amber-400"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold uppercase text-slate-400 mb-1.5">Team wählen</label>
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <button type="button" onClick={() => setTeam('RED')} className={"py-3 rounded-xl font-black border-2 transition " + (team === 'RED' ? 'bg-red-600 border-red-300 text-white shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300')}>
+                                        Team Rot
+                                    </button>
+                                    <button type="button" onClick={() => setTeam('BLUE')} className={"py-3 rounded-xl font-black border-2 transition " + (team === 'BLUE' ? 'bg-blue-600 border-blue-300 text-white shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300')}>
+                                        Team Blau
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold uppercase text-slate-400 mb-1.5">Deine Rolle</label>
+                                <div className="grid grid-cols-2 gap-2.5">
+                                    <button type="button" onClick={() => setRole('AGENT')} className={"py-3 px-2 rounded-xl font-bold text-xs sm:text-sm border-2 transition " + (role === 'AGENT' ? 'bg-emerald-600 border-emerald-300 text-white shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300')}>
+                                        🔍 Ermittler<br/><span className="text-[10px] font-normal opacity-80">Mitraten &amp; Tipps</span>
+                                    </button>
+                                    <button type="button" onClick={() => setRole('SPYMASTER')} className={"py-3 px-2 rounded-xl font-bold text-xs sm:text-sm border-2 transition " + (role === 'SPYMASTER' ? 'bg-amber-600 border-amber-300 text-white shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300')}>
+                                        🕵️ Chef<br/><span className="text-[10px] font-normal opacity-80">Sieht Farben geheim</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {msgInfo && <div className="text-xs text-red-400 font-bold text-center">{msgInfo}</div>}
+
+                            <button type="submit" className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base shadow-lg transition">
+                                🚀 Beitreten
+                            </button>
+                        </form>
+                    </div>
+                );
+            }
+
+            const isMyTurn = hostState && hostState.turn === team;
+
+            return (
+                <div className="min-h-screen bg-slate-950 text-white p-3 max-w-2xl mx-auto flex flex-col gap-3">
+                    {/* Kopfzeile Handy */}
+                    <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <span className={"px-2.5 py-1 rounded-lg text-xs font-black " + (team === 'RED' ? 'bg-red-600' : 'bg-blue-600')}>
+                                {team === 'RED' ? 'TEAM ROT' : 'TEAM BLAU'}
+                            </span>
+                            <span className="text-xs font-bold text-amber-300">
+                                {role === 'SPYMASTER' ? '🕵️ Geheimdienstchef' : '🔍 Ermittler'}
+                            </span>
+                        </div>
+                        <button
+                            onClick={() => switchRoleOrTeam(team, role === 'SPYMASTER' ? 'AGENT' : 'SPYMASTER')}
+                            className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-bold hover:bg-slate-700"
+                        >
+                            Rolle wechseln
+                        </button>
+                    </div>
+
+                    {msgInfo && (
+                        <div className="bg-emerald-600/90 text-white text-xs font-bold text-center py-2 px-3 rounded-xl">
+                            {msgInfo}
+                        </div>
+                    )}
+
+                    {!hostState || hostState.gamePhase !== 'GAME' ? (
+                        <div className="bg-slate-900 border border-slate-700 rounded-2xl p-8 text-center space-y-2 mt-6">
+                            <div className="text-4xl">⏳</div>
+                            <h2 className="text-lg font-black">Warte auf Spielstart am Beamer...</h2>
+                            <p className="text-xs text-slate-400">Sobald das Spielfeld gestartet wird, erscheint es automatisch hier.</p>
+                        </div>
+                    ) : (
+                        <>
+                            {/* Punktestand */}
+                            <div className="grid grid-cols-3 gap-2 items-center bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-center">
+                                <div className={"rounded-lg py-1 " + (hostState.turn === 'RED' ? 'bg-red-600/30 ring-1 ring-red-500' : 'opacity-60')}>
+                                    <div className="text-[10px] font-bold text-red-400 uppercase">Rot</div>
+                                    <div className="text-xl font-black text-red-400">{hostState.scores.red}</div>
+                                </div>
+                                <div className="text-xs font-black uppercase">
+                                    {hostState.gameOver
+                                        ? <span className="text-emerald-400">Sieg: {hostState.gameOver === 'RED' ? 'Rot' : 'Blau'}!</span>
+                                        : <span className={isMyTurn ? 'text-amber-300' : 'text-slate-400'}>{isMyTurn ? 'Ihr seid dran!' : 'Gegner dran'}</span>
+                                    }
+                                </div>
+                                <div className={"rounded-lg py-1 " + (hostState.turn === 'BLUE' ? 'bg-blue-600/30 ring-1 ring-blue-500' : 'opacity-60')}>
+                                    <div className="text-[10px] font-bold text-blue-400 uppercase">Blau</div>
+                                    <div className="text-xl font-black text-blue-400">{hostState.scores.blue}</div>
+                                </div>
+                            </div>
+
+                            {/* Hinweis-Eingabe für Geheimdienstchef */}
+                            {role === 'SPYMASTER' && !hostState.gameOver && (
+                                <form onSubmit={sendClue} className="bg-slate-900 border border-amber-500/40 rounded-xl p-3 flex flex-wrap gap-2 items-center">
+                                    <input
+                                        type="text"
+                                        value={clueWord}
+                                        onChange={(e) => setClueWord(e.target.value)}
+                                        placeholder="Hinweis-Wort an Beamer..."
+                                        className="flex-1 min-w-[140px] px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-sm font-bold text-white"
+                                    />
+                                    <select
+                                        value={clueCount}
+                                        onChange={(e) => setClueCount(e.target.value)}
+                                        className="px-2.5 py-2 rounded-lg bg-slate-800 border border-slate-600 text-sm font-black text-amber-300"
+                                    >
+                                        {[1,2,3,4,5,6,7,8,9].map(n => <option key={n} value={n}>{n}</option>)}
+                                    </select>
+                                    <button type="submit" className="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 font-black text-xs sm:text-sm">
+                                        Senden
+                                    </button>
+                                </form>
+                            )}
+
+                            {/* Aktueller Hinweis */}
+                            {hostState.clue && (
+                                <div className="bg-amber-500/20 border border-amber-400/50 rounded-xl py-2 px-3 text-center text-sm font-black text-amber-200">
+                                    💡 Hinweis ({hostState.clue.team === 'RED' ? 'Rot' : 'Blau'}): <span className="text-white uppercase tracking-wide">{hostState.clue.word}</span> · <span className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">{hostState.clue.count}</span>
+                                </div>
+                            )}
+
+                            {/* 5x5 Spielfeld auf dem Handy */}
+                            <div className="grid grid-cols-5 gap-1.5">
+                                {hostState.cards.map((c, idx) => {
+                                    const trueType = c.isRevealed ? c.type : (role === 'SPYMASTER' && secretTypes ? secretTypes[idx] : null);
+                                    let cls = "bg-slate-800 text-slate-100 border-slate-700";
+                                    if (trueType === 'RED') cls = "bg-red-600 text-white border-red-400";
+                                    else if (trueType === 'BLUE') cls = "bg-blue-600 text-white border-blue-400";
+                                    else if (trueType === 'NEUTRAL') cls = "bg-slate-400 text-slate-900 border-slate-300";
+                                    else if (trueType === 'BLACK_PETER') cls = "bg-black text-white border-amber-500";
+
+                                    const isVoted = myVote === c.id;
+                                    return (
+                                        <button
+                                            key={c.id}
+                                            type="button"
+                                            disabled={role === 'SPYMASTER' || c.isRevealed || !isMyTurn || Boolean(hostState.gameOver)}
+                                            onClick={() => voteCard(c.id)}
+                                            className={
+                                                "relative h-14 sm:h-16 rounded-lg border-2 p-1 flex items-center justify-center text-center font-bold text-[10px] sm:text-xs uppercase leading-tight break-words transition " +
+                                                cls + " " +
+                                                (c.isRevealed ? "opacity-35" : "") + " " +
+                                                (isVoted ? "ring-2 ring-amber-400 scale-105" : "")
+                                            }
+                                        >
+                                            <span>{c.word}</span>
+                                            {c.isRevealed && <span className="absolute top-0.5 right-1 text-[10px]">✓</span>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {role === 'AGENT' && isMyTurn && !hostState.gameOver && (
+                                <p className="text-[11px] text-center text-slate-400">Tippe auf ein Wort, um es deinem Team am Beamer vorzuschlagen!</p>
+                            )}
+                        </>
+                    )}
+                </div>
+            );
+        };
+
+        // --- HAUPT-APP (BEAMER / HOST) ---
+        const App = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const joinCodeParam = (urlParams.get('join') || '').trim().toUpperCase();
+
+            if (joinCodeParam) {
+                return <ClientView roomCode={joinCodeParam} />;
+            }
+
+            const [pools, setPools] = useState(loadInitialPools);
+            const [cards, setCards] = useState([]);
+            const [isSpymasterMode, setIsSpymasterMode] = useState(true);
+            const [turn, setTurn] = useState('RED');
+            const [scores, setScores] = useState({ red: 9, blue: 8 });
+            const [gameOver, setGameOver] = useState(null);
+            const [gamePhase, setGamePhase] = useState('SETUP'); // SETUP, GAME, EDITOR
+            const [theme, setTheme] = useState(() => localStorage.getItem('codenames_theme') || 'classic');
+            const [selectedPools, setSelectedPools] = useState(() => [Object.keys(loadInitialPools())[0] || 'STANDARD']);
+            const [showSettings, setShowSettings] = useState(false);
+            const [notice, setNotice] = useState(null);
+            const [history, setHistory] = useState([]);
+
+            // Mehrspieler-State
+            const [mpModalOpen, setMpModalOpen] = useState(false);
+            const [mpActive, setMpActive] = useState(false);
+            const [roomCode, setRoomCode] = useState('');
+            const [mpStatus, setMpStatus] = useState('');
+            const [mpPlayers, setMpPlayers] = useState([]); // [{ peerId, name, team, role }]
+            const [activeClue, setActiveClue] = useState(null); // { word, count, team, by }
+            const [cardVotes, setCardVotes] = useState({}); // { peerId: cardId }
+
+            const peerRef = useRef(null);
+            const allConnsRef = useRef(new Map()); // peerId -> conn
+            const playersMapRef = useRef(new Map()); // peerId -> { conn, name, team, role }
+            const stateRef = useRef({});
+
+            stateRef.current = { cards, turn, scores, gameOver, gamePhase, activeClue, cardVotes };
+
+            const showNotice = (text, type = 'info') => {
+                setNotice({ text, type });
+                setTimeout(() => setNotice(null), 3500);
+            };
+
+            const buildPublicState = () => {
+                const s = stateRef.current;
+                return {
+                    type: 'STATE',
+                    gamePhase: s.gamePhase,
+                    turn: s.turn,
+                    scores: s.scores,
+                    gameOver: s.gameOver,
+                    clue: s.activeClue,
+                    cards: s.cards.map(c => ({
+                        id: c.id,
+                        word: c.word,
+                        isRevealed: c.isRevealed,
+                        type: c.isRevealed ? c.type : null
+                    }))
+                };
+            };
+
+            const broadcastState = () => {
+                if (!peerRef.current) return;
+                const pub = buildPublicState();
+                allConnsRef.current.forEach((conn) => {
+                    try { if (conn && conn.open) conn.send(pub); } catch (e) {}
+                });
+                const secretTypes = stateRef.current.cards.map(c => c.type);
+                playersMapRef.current.forEach((p) => {
+                    if (p.role === 'SPYMASTER' && p.conn && p.conn.open) {
+                        try { p.conn.send({ type: 'SECRET_KEY', types: secretTypes }); } catch (e) {}
+                    }
+                });
+            };
+
+            useEffect(() => {
+                if (mpActive) broadcastState();
+            }, [cards, turn, scores, gameOver, gamePhase, activeClue, mpActive]);
+
+            const syncPlayersList = () => {
+                const arr = [];
+                playersMapRef.current.forEach((p, pid) => {
+                    arr.push({ peerId: pid, name: p.name, team: p.team, role: p.role });
+                });
+                setMpPlayers(arr);
+            };
+
+            const startMultiplayerRoom = () => {
+                if (typeof Peer === 'undefined') {
+                    showNotice('PeerJS konnte nicht geladen werden (Internetverbindung nötig).', 'error');
+                    return;
+                }
+                if (mpActive) return;
+                const code = generateRoomCode();
+                setRoomCode(code);
+                setMpStatus('⏳ Erstelle Online-Raum...');
+                const peer = new Peer('cn-jk-' + code);
+                peerRef.current = peer;
+
+                peer.on('open', () => {
+                    setMpActive(true);
+                    setMpStatus('✅ Raum ist online! Einfach QR-Code scannen.');
+                    showNotice('Mehrspieler-Raum ' + code + ' geöffnet!', 'success');
+                });
+
+                peer.on('connection', (conn) => {
+                    allConnsRef.current.set(conn.peer, conn);
+                    conn.on('open', () => {
+                        try { conn.send(buildPublicState()); } catch (e) {}
+                    });
+                    conn.on('data', (msg) => {
+                        if (!msg || typeof msg !== 'object') return;
+                        if (msg.type === 'HELLO') {
+                            try { conn.send(buildPublicState()); } catch (e) {}
+                        } else if (msg.type === 'JOIN') {
+                            const pName = String(msg.name || 'Spieler').trim().slice(0, 18) || 'Spieler';
+                            const pTeam = msg.team === 'BLUE' ? 'BLUE' : 'RED';
+                            const pRole = msg.role === 'SPYMASTER' ? 'SPYMASTER' : 'AGENT';
+                            playersMapRef.current.set(conn.peer, { conn, name: pName, team: pTeam, role: pRole });
+                            syncPlayersList();
+                            showNotice(pName + ' (' + (pRole === 'SPYMASTER' ? 'Chef' : 'Ermittler') + ' ' + (pTeam === 'RED' ? 'Rot' : 'Blau') + ') beigetreten!', 'success');
+                            try {
+                                conn.send(buildPublicState());
+                                if (pRole === 'SPYMASTER') {
+                                    conn.send({ type: 'SECRET_KEY', types: stateRef.current.cards.map(c => c.type) });
+                                }
+                            } catch (e) {}
+                        } else if (msg.type === 'SET_CLUE') {
+                            const p = playersMapRef.current.get(conn.peer);
+                            if (p && p.role === 'SPYMASTER') {
+                                setActiveClue({
+                                    word: String(msg.word || '').trim().slice(0, 30),
+                                    count: Number(msg.count) || 1,
+                                    team: p.team,
+                                    by: p.name
+                                });
+                            }
+                        } else if (msg.type === 'VOTE_CARD') {
+                            const p = playersMapRef.current.get(conn.peer);
+                            if (p && p.role === 'AGENT') {
+                                setCardVotes(prev => {
+                                    const next = { ...prev };
+                                    if (msg.cardId === null || msg.cardId === undefined) delete next[conn.peer];
+                                    else next[conn.peer] = msg.cardId;
+                                    return next;
+                                });
+                            }
+                        }
+                    });
+                    conn.on('close', () => {
+                        allConnsRef.current.delete(conn.peer);
+                        playersMapRef.current.delete(conn.peer);
+                        setCardVotes(prev => {
+                            const next = { ...prev };
+                            delete next[conn.peer];
+                            return next;
+                        });
+                        syncPlayersList();
+                    });
+                });
+
+                peer.on('error', (err) => {
+                    setMpStatus('⚠️ Fehler: ' + (err.type || 'Verbindung fehlgeschlagen'));
+                });
+            };
+
+            const stopMultiplayerRoom = () => {
+                allConnsRef.current.forEach(c => { try { c.close(); } catch (e) {} });
+                allConnsRef.current.clear();
+                playersMapRef.current.clear();
+                if (peerRef.current) {
+                    try { peerRef.current.destroy(); } catch (e) {}
+                    peerRef.current = null;
+                }
+                setMpActive(false);
+                setRoomCode('');
+                setMpPlayers([]);
+                setCardVotes({});
+                setActiveClue(null);
+                showNotice('Mehrspieler-Raum geschlossen.', 'info');
+            };
+
+            // Pools in localStorage sichern
+            useEffect(() => {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pools)); } catch (e) {}
+                setSelectedPools(prev => {
+                    const valid = prev.filter(k => Boolean(pools[k]));
+                    if (valid.length > 0) return valid;
+                    const first = Object.keys(pools)[0];
+                    return first ? [first] : [];
+                });
+            }, [pools]);
+
+            useEffect(() => {
+                document.body.className = 'theme-' + theme;
+                try { localStorage.setItem('codenames_theme', theme); } catch (e) {}
+            }, [theme]);
+
+            const togglePool = (poolKey) => {
+                if (selectedPools.includes(poolKey) && selectedPools.length > 1) {
+                    setSelectedPools(selectedPools.filter(k => k !== poolKey));
+                } else if (!selectedPools.includes(poolKey)) {
+                    setSelectedPools([...selectedPools, poolKey]);
+                }
+            };
+
+            const totalSelectedWords = useMemo(() => {
+                const unique = new Set();
+                selectedPools.forEach(k => {
+                    if (pools[k] && Array.isArray(pools[k].words)) {
+                        pools[k].words.forEach(w => unique.add(w));
+                    }
+                });
+                return unique.size;
+            }, [selectedPools, pools]);
+
+            const pushHistory = () => {
+                setHistory(prev => [...prev.slice(-19), {
+                    cards: cards.map(c => ({ ...c })),
+                    turn,
+                    scores: { ...scores },
+                    gameOver,
+                    activeClue
+                }]);
+            };
+
+            const undoLastMove = () => {
+                if (history.length === 0) return;
+                const last = history[history.length - 1];
+                setCards(last.cards);
+                setTurn(last.turn);
+                setScores(last.scores);
+                setGameOver(last.gameOver);
+                setActiveClue(last.activeClue);
+                setHistory(prev => prev.slice(0, -1));
+                showNotice('↩ Letzter Zug rückgängig gemacht!', 'info');
+            };
+
+            const startGame = () => {
+                const uniqueMap = new Map();
+                selectedPools.forEach(key => {
+                    if (pools[key] && Array.isArray(pools[key].words)) {
+                        pools[key].words.forEach(w => {
+                            const norm = w.trim().toLowerCase();
+                            if (norm && !uniqueMap.has(norm)) uniqueMap.set(norm, w.trim());
+                        });
+                    }
+                });
+
+                const availableWords = Array.from(uniqueMap.values());
+                if (availableWords.length < 25) {
+                    showNotice("Es werden mindestens 25 verschiedene Begriffe benötigt (aktuell: " + availableWords.length + ").", "error");
+                    return;
+                }
+
+                for (let i = availableWords.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [availableWords[i], availableWords[j]] = [availableWords[j], availableWords[i]];
+                }
+                const shuffledWords = availableWords.slice(0, 25);
+
+                const startingTeam = Math.random() < 0.5 ? 'RED' : 'BLUE';
+                setTurn(startingTeam);
+
+                let types = [];
+                if (startingTeam === 'RED') {
+                    types = [...Array(9).fill('RED'), ...Array(8).fill('BLUE'), ...Array(7).fill('NEUTRAL'), 'BLACK_PETER'];
+                    setScores({ red: 9, blue: 8 });
+                } else {
+                    types = [...Array(8).fill('RED'), ...Array(9).fill('BLUE'), ...Array(7).fill('NEUTRAL'), 'BLACK_PETER'];
+                    setScores({ red: 8, blue: 9 });
+                }
+                for (let i = types.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [types[i], types[j]] = [types[j], types[i]];
+                }
+
+                const newCards = shuffledWords.map((word, i) => ({
+                    id: i,
+                    word,
+                    type: types[i],
+                    isRevealed: false
+                }));
+
+                setCards(newCards);
+                setGameOver(null);
+                // Wenn Mehrspieler aktiv ist, direkt verdeckt starten (Chefs sehen Farben auf ihrem Handy!)
+                setIsSpymasterMode(!mpActive);
+                setHistory([]);
+                setCardVotes({});
+                setActiveClue(null);
+                setGamePhase('GAME');
+                setShowSettings(false);
+            };
+
+            const handleCardClick = (id) => {
+                if (gameOver || isSpymasterMode) return;
+                const card = cards.find(c => c.id === id);
+                if (!card || card.isRevealed) return;
+
+                pushHistory();
+                const newCards = cards.map(c => c.id === id ? { ...c, isRevealed: true } : c);
+                setCards(newCards);
+                setCardVotes({});
+
+                if (card.type === 'BLACK_PETER') {
+                    setGameOver(turn === 'RED' ? 'BLUE' : 'RED');
+                } else if (card.type === 'NEUTRAL' || card.type !== turn) {
+                    setTurn(turn === 'RED' ? 'BLUE' : 'RED');
+                    setActiveClue(null);
+                }
+            };
+
+            const handleEndTurn = () => {
+                pushHistory();
+                setTurn(turn === 'RED' ? 'BLUE' : 'RED');
+                setCardVotes({});
+                setActiveClue(null);
+            };
+
+            useEffect(() => {
+                if (gameOver || gamePhase !== 'GAME') return;
+                const redLeft = cards.filter(c => c.type === 'RED' && !c.isRevealed).length;
+                const blueLeft = cards.filter(c => c.type === 'BLUE' && !c.isRevealed).length;
+
+                if (cards.length > 0) {
+                    setScores({ red: redLeft, blue: blueLeft });
+                    if (redLeft === 0) setGameOver('RED');
+                    else if (blueLeft === 0) setGameOver('BLUE');
+                }
+            }, [cards, gameOver, gamePhase]);
+
+            // Votes pro Karte aufbereiten
+            const votersByCard = useMemo(() => {
+                const map = {};
+                Object.entries(cardVotes).forEach(([pid, cid]) => {
+                    const p = playersMapRef.current.get(pid);
+                    if (p && cid !== null && cid !== undefined) {
+                        if (!map[cid]) map[cid] = [];
+                        map[cid].push({ name: p.name, team: p.team });
+                    }
+                });
+                return map;
+            }, [cardVotes, mpPlayers]);
+
+            return (
+                <div className="min-h-screen flex flex-col items-center p-3 sm:p-4 pb-20 md:pb-6 max-w-6xl mx-auto app-container">
+
+                    {/* Benachrichtigungs-Banner */}
+                    {notice && (
+                        <div className={"fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-xl font-bold text-sm text-white " + (notice.type === 'error' ? 'bg-red-600' : notice.type === 'success' ? 'bg-emerald-600' : 'bg-slate-800')}>
+                            {notice.text}
+                        </div>
+                    )}
+
+                    {/* HEADER */}
+                    <div className="w-full card-base rounded-xl shadow-lg p-3 sm:p-4 mb-5 flex flex-col md:flex-row justify-between items-center relative z-20 gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <a
+                                href="../"
+                                className="p-2.5 rounded-xl bg-black/10 hover:bg-black/20 transition flex items-center justify-center"
+                                title="Zurück zur Spiele-Startseite"
+                                aria-label="Zurück zur Spiele-Startseite"
+                            >
+                                <IconHome />
+                            </a>
+                            <div className="cursor-pointer" onClick={() => setGamePhase('SETUP')}>
+                                <h1 className="text-2xl sm:text-3xl font-black tracking-tighter uppercase flex items-center gap-2">
+                                    <span className="accent-color">Codenames</span>
+                                    <span className="text-xs font-normal opacity-60 border px-2 py-0.5 rounded normal-case tracking-normal">Ultimate</span>
+                                </h1>
+                            </div>
+                        </div>
+
+                        {gamePhase === 'GAME' && (
+                            <div className="flex gap-3 sm:gap-5 items-center">
+                                <div className={"flex flex-col items-center px-4 py-1 rounded-lg transition-all " + (turn === 'RED' && !gameOver ? 'ring-2 ring-red-500 bg-red-50 shadow-md scale-105' : 'opacity-70')}>
+                                    <span className="text-red-600 font-bold uppercase text-[10px] tracking-widest">Rot</span>
+                                    <span className="text-2xl font-black text-red-600">{scores.red}</span>
+                                </div>
+                                <div className="flex flex-col items-center gap-1">
+                                    {!gameOver && !isSpymasterMode ? (
+                                        <button
+                                            onClick={handleEndTurn}
+                                            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-black/10 hover:bg-black/20 transition"
+                                            title="Zug freiwillig beenden"
+                                        >
+                                            Zug beenden
+                                        </button>
+                                    ) : (
+                                        <div className="text-2xl opacity-20 font-light">/</div>
+                                    )}
+                                </div>
+                                <div className={"flex flex-col items-center px-4 py-1 rounded-lg transition-all " + (turn === 'BLUE' && !gameOver ? 'ring-2 ring-blue-500 bg-blue-50 shadow-md scale-105' : 'opacity-70')}>
+                                    <span className="text-blue-600 font-bold uppercase text-[10px] tracking-widest">Blau</span>
+                                    <span className="text-2xl font-black text-blue-600">{scores.blue}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="flex flex-wrap justify-center gap-2 relative">
+                            <button
+                                onClick={() => setMpModalOpen(true)}
+                                className={"px-3.5 py-2 rounded-full font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow " + (mpActive ? 'bg-emerald-600 text-white' : 'bg-amber-500 hover:bg-amber-400 text-slate-950')}
+                                title="Mehrspieler per QR-Code (Geheimdienstchefs sehen Farben auf dem Handy)"
+                            >
+                                <span>📱 Mehrspieler</span>
+                                {mpActive && <span className="bg-black/25 px-1.5 py-0.5 rounded-full text-[11px]">{mpPlayers.length}</span>}
+                            </button>
+
+                            {gamePhase === 'GAME' && (
+                                <>
+                                    <button
+                                        onClick={undoLastMove}
+                                        disabled={history.length === 0}
+                                        className={"p-2.5 rounded-full transition border " + (history.length > 0 ? 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50' : 'bg-white/50 text-slate-400 border-slate-200 opacity-50 cursor-not-allowed')}
+                                        title="Letzten Zug rückgängig machen"
+                                    >
+                                        <IconUndo />
+                                    </button>
+                                    <button
+                                        onClick={() => setIsSpymasterMode(!isSpymasterMode)}
+                                        className={"p-2.5 rounded-full transition border " + (isSpymasterMode ? 'bg-slate-800 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50')}
+                                        title="Spielleiter-Ansicht am Beamer umschalten"
+                                    >
+                                        {isSpymasterMode ? <IconEye /> : <IconEyeOff />}
+                                    </button>
+                                    <button
+                                        onClick={startGame}
+                                        className="p-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-full transition"
+                                        title="Neues Spielfeld"
+                                    >
+                                        <IconRefresh />
+                                    </button>
+                                </>
+                            )}
+
+                            <button
+                                onClick={() => { setGamePhase(gamePhase === 'EDITOR' ? 'SETUP' : 'EDITOR'); setShowSettings(false); }}
+                                className={"p-2.5 rounded-full transition border " + (gamePhase === 'EDITOR' ? 'bg-accent text-white border-transparent' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50')}
+                                title="Begriffe-Editor"
+                            >
+                                <IconEdit />
+                            </button>
+
+                            <button
+                                onClick={() => setShowSettings(!showSettings)}
+                                className={"p-2.5 rounded-full transition border " + (showSettings ? 'bg-accent text-white border-transparent' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50')}
+                                title="Einstellungen"
+                            >
+                                <IconSettings />
+                            </button>
+
+                            {showSettings && (
+                                <div className="absolute top-14 right-0 w-64 bg-white rounded-xl shadow-2xl p-4 z-50 border border-slate-200 text-slate-800">
+                                    <h3 className="text-xs font-bold uppercase text-slate-400 mb-3 tracking-widest">Design wählen</h3>
+                                    <div className="space-y-1.5 mb-4">
+                                        {THEMES.map(t => (
+                                            <button
+                                                key={t.id}
+                                                onClick={() => { setTheme(t.id); setShowSettings(false); }}
+                                                className={"w-full text-left px-3 py-2 rounded-lg text-sm font-bold flex justify-between items-center transition " + (theme === t.id ? 'bg-slate-100 text-slate-900' : 'hover:bg-slate-50 text-slate-500')}
+                                            >
+                                                {t.label}
+                                                {theme === t.id && <IconCheck />}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                                        <button onClick={() => { setGamePhase('EDITOR'); setShowSettings(false); }} className="w-full text-left px-2 py-1 text-xs font-bold text-amber-600 hover:text-amber-700 uppercase tracking-wider">
+                                            Begriffe-Editor öffnen
+                                        </button>
+                                        {gamePhase === 'GAME' && (
+                                            <button onClick={() => { setGamePhase('SETUP'); setGameOver(null); setShowSettings(false); }} className="w-full text-left px-2 py-1 text-xs font-bold text-red-500 hover:text-red-600 uppercase tracking-wider">
+                                                Spiel beenden
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* MODAL: MEHRSPIELER-LOBBY */}
+                    {mpModalOpen && (
+                        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div className="w-full max-w-2xl bg-slate-900 text-white border border-slate-700 rounded-2xl shadow-2xl p-5 sm:p-7 space-y-5">
+                                <div className="flex justify-between items-start gap-3">
+                                    <div>
+                                        <h2 className="text-xl sm:text-2xl font-black text-amber-400">📱 Codenames Mehrspieler</h2>
+                                        <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                                            Geheimdienstchefs sehen die Farben geheim auf dem Handy – Ermittler können live Wörter vorschlagen!
+                                        </p>
+                                    </div>
+                                    <button onClick={() => setMpModalOpen(false)} className="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 font-black">✕</button>
+                                </div>
+
+                                {!mpActive ? (
+                                    <div className="space-y-4 text-center py-4">
+                                        <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-left text-sm text-slate-300 space-y-2">
+                                            <div><strong>🕵️ Geheimdienstchefs:</strong> Sehen das geheime Farbmuster direkt auf dem Smartphone und können Hinweise (Wort + Zahl) an den Beamer senden.</div>
+                                            <div><strong>🔍 Ermittler:</strong> Tippen auf dem Handy Wörter an, um sie ihrem Team live auf der Leinwand vorzuschlagen.</div>
+                                        </div>
+                                        <button onClick={startMultiplayerRoom} className="px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base shadow-lg transition">
+                                            📡 Raum &amp; QR-Code jetzt öffnen
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-start">
+                                        <div className="sm:col-span-5 flex flex-col items-center gap-2 bg-white text-slate-900 p-4 rounded-2xl">
+                                            <QrBox text={getJoinUrl(roomCode)} />
+                                            <div className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Raumcode</div>
+                                            <div className="text-2xl font-black tracking-[0.2em] bg-slate-200 px-4 py-1 rounded-lg">{roomCode}</div>
+                                            <button
+                                                onClick={() => { navigator.clipboard?.writeText(getJoinUrl(roomCode)); showNotice('Beitritts-Link kopiert!', 'success'); }}
+                                                className="w-full py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-700"
+                                            >
+                                                🔗 Link kopieren
+                                            </button>
+                                        </div>
+                                        <div className="sm:col-span-7 space-y-3">
+                                            <div className="text-xs font-bold text-emerald-400">{mpStatus}</div>
+                                            <div className="bg-slate-800/80 border border-red-500/40 rounded-xl p-3">
+                                                <div className="text-xs font-black text-red-400 uppercase mb-1.5">Team Rot ({mpPlayers.filter(p => p.team === 'RED').length})</div>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {mpPlayers.filter(p => p.team === 'RED').length === 0
+                                                        ? <span className="text-xs text-slate-500">Noch niemand beigetreten</span>
+                                                        : mpPlayers.filter(p => p.team === 'RED').map(p => (
+                                                            <span key={p.peerId} className={"px-2.5 py-1 rounded-full text-xs font-bold " + (p.role === 'SPYMASTER' ? 'bg-amber-500 text-slate-950' : 'bg-red-600/30 border border-red-500/50')}>
+                                                                {p.role === 'SPYMASTER' ? '🕵️ ' : '🔍 '}{p.name}
+                                                            </span>
+                                                        ))
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div className="bg-slate-800/80 border border-blue-500/40 rounded-xl p-3">
+                                                <div className="text-xs font-black text-blue-400 uppercase mb-1.5">Team Blau ({mpPlayers.filter(p => p.team === 'BLUE').length})</div>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {mpPlayers.filter(p => p.team === 'BLUE').length === 0
+                                                        ? <span className="text-xs text-slate-500">Noch niemand beigetreten</span>
+                                                        : mpPlayers.filter(p => p.team === 'BLUE').map(p => (
+                                                            <span key={p.peerId} className={"px-2.5 py-1 rounded-full text-xs font-bold " + (p.role === 'SPYMASTER' ? 'bg-amber-500 text-slate-950' : 'bg-blue-600/30 border border-blue-500/50')}>
+                                                                {p.role === 'SPYMASTER' ? '🕵️ ' : '🔍 '}{p.name}
+                                                            </span>
+                                                        ))
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div className="flex justify-between pt-2">
+                                                <button onClick={stopMultiplayerRoom} className="px-3.5 py-2 rounded-lg bg-red-600/20 text-red-300 border border-red-500/40 text-xs font-bold hover:bg-red-600/30">
+                                                    Raum schließen
+                                                </button>
+                                                <button onClick={() => setMpModalOpen(false)} className="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-black hover:bg-amber-400">
+                                                    Weiter zum Spiel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* PHASE: SETUP */}
+                    {gamePhase === 'SETUP' && (
+                        <div className="w-full max-w-2xl card-base rounded-2xl shadow-xl p-6 sm:p-10 text-center">
+                            <h2 className="text-3xl md:text-4xl font-bold mb-2 accent-color">Neues Spiel</h2>
+                            <p className="opacity-70 mb-6 text-sm">
+                                Wählt eure Kategorien ({totalSelectedWords} Begriffe ausgewählt)
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8 text-left">
+                                {Object.entries(pools).map(([key, pool]) => {
+                                    const isSelected = selectedPools.includes(key);
+                                    return (
+                                        <button
+                                            key={key}
+                                            onClick={() => togglePool(key)}
+                                            className={"p-4 rounded-xl border-2 transition-all flex justify-between items-center " + (isSelected ? 'border-current accent-color bg-black/5' : 'border-transparent bg-black/5 opacity-75 hover:opacity-100')}
+                                        >
+                                            <div>
+                                                <div className="font-bold">{pool.label}</div>
+                                                <div className="text-xs opacity-60">{pool.words.length} Begriffe</div>
+                                            </div>
+                                            {isSelected && <IconCheck />}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row justify-center gap-3">
+                                <button
+                                    onClick={startGame}
+                                    disabled={totalSelectedWords < 25}
+                                    className={"px-10 py-4 rounded-xl font-bold text-lg shadow-lg transition transform hover:-translate-y-0.5 " + (totalSelectedWords >= 25 ? 'bg-accent' : 'bg-gray-300 text-gray-500 cursor-not-allowed')}
+                                >
+                                    Spiel starten
+                                </button>
+                                <button
+                                    onClick={() => setGamePhase('EDITOR')}
+                                    className="px-6 py-4 rounded-xl font-bold text-base border-2 border-current opacity-80 hover:opacity-100 transition flex items-center justify-center gap-2"
+                                >
+                                    <IconEdit /> Begriffe-Editor
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* PHASE: EDITOR */}
+                    {gamePhase === 'EDITOR' && (
+                        <WordEditor pools={pools} setPools={setPools} onClose={() => setGamePhase('SETUP')} showNotice={showNotice} />
+                    )}
+
+                    {/* PHASE: GAME */}
+                    {gamePhase === 'GAME' && (
+                        <>
+                            {/* Live Hinweis-Banner vom Geheimdienstchef */}
+                            {activeClue && !gameOver && (
+                                <div className={"w-full mb-4 px-5 py-3 rounded-xl shadow-md flex items-center justify-between gap-3 text-white font-black " + (activeClue.team === 'RED' ? 'bg-red-600' : 'bg-blue-600')}>
+                                    <div className="flex flex-wrap items-center gap-2 text-base sm:text-xl">
+                                        <span className="text-xs uppercase opacity-80">Hinweis ({activeClue.by}):</span>
+                                        <span className="uppercase tracking-wider">{activeClue.word}</span>
+                                        <span className="bg-white text-slate-900 px-3 py-0.5 rounded-full text-sm sm:text-base">{activeClue.count}</span>
+                                    </div>
+                                    <button onClick={() => setActiveClue(null)} className="px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 text-xs font-bold">✕</button>
+                                </div>
+                            )}
+
+                            {isSpymasterMode && !gameOver && (
+                                <div className="w-full bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-5 rounded-lg shadow-sm flex flex-col sm:flex-row justify-between items-center text-yellow-900 gap-3">
+                                    <div className="text-sm">
+                                        <strong>Spielleiter-Modus aktiv:</strong> Prägt euch das Muster ein! (Oder nutzt <strong>📱 Mehrspieler</strong> für geheime Handy-Ansicht.)
+                                    </div>
+                                    <button
+                                        onClick={() => setIsSpymasterMode(false)}
+                                        className="px-4 py-2 bg-yellow-600 text-white text-sm font-bold rounded-lg shadow hover:bg-yellow-700"
+                                    >
+                                        Verdecken &amp; Starten
+                                    </button>
+                                </div>
+                            )}
+
+                            {gameOver && (
+                                <div className="w-full bg-green-100 border-green-500 border-2 p-6 mb-5 rounded-xl text-center shadow-xl z-30">
+                                    <h2 className="text-3xl md:text-4xl font-black text-green-800 mb-2 uppercase">
+                                        Team {gameOver === 'RED' ? 'Rot' : 'Blau'} gewinnt!
+                                    </h2>
+                                    <p className="text-green-700 font-bold mb-4">
+                                        {scores.red === 0 || scores.blue === 0 ? "Alle Agenten gefunden." : "Der Schwarze Peter wurde gezogen!"}
+                                    </p>
+                                    <button onClick={startGame} className="px-8 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 shadow transition">
+                                        Revanche
+                                    </button>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-5 gap-2 sm:gap-4 w-full">
+                                {cards.map(card => (
+                                    <Card
+                                        key={card.id}
+                                        {...card}
+                                        isSpymasterMode={isSpymasterMode}
+                                        voters={votersByCard[card.id]}
+                                        onClick={() => handleCardClick(card.id)}
+                                        disabled={gameOver || isSpymasterMode}
+                                    />
+                                ))}
+                            </div>
+                        </>
+                    )}
+
+                    {/* Mobile Sticky Footer */}
+                    {gamePhase === 'GAME' && !gameOver && (
+                        <div className="fixed bottom-0 left-0 w-full p-3 bg-white/95 backdrop-blur border-t border-slate-200 flex items-center justify-center gap-4 md:hidden z-40 shadow-lg text-slate-800">
+                            <div>
+                                <span className="text-xs uppercase font-bold text-slate-500 mr-2">Am Zug:</span>
+                                <span className={"font-black uppercase " + (turn === 'RED' ? 'text-red-600' : 'text-blue-600')}>
+                                    TEAM {turn === 'RED' ? 'ROT' : 'BLAU'}
+                                </span>
+                            </div>
+                            {!isSpymasterMode && (
+                                <button onClick={handleEndTurn} className="px-3 py-1 bg-slate-200 rounded-lg text-xs font-bold">
+                                    Zug beenden
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
