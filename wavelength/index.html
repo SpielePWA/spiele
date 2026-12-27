@@ -1,0 +1,4600 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wavelength – Jugendkreis Edition</title>
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & BASIS-STYLING (LIQUID-GLASS DARK MODE)
+       ========================================================= */
+    :root {
+      --bg-deep: #070b14;
+      --bg-mid: #0f172a;
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-bg-strong: rgba(15, 23, 42, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-border-strong: rgba(255, 255, 255, 0.28);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-indigo: #6366f1;
+      --accent-cyan: #06b6d4;
+      --accent-violet: #8b5cf6;
+      --accent-gold: #f59e0b;
+      --accent-orange: #f97316;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 9999px;
+      --shadow-glass: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 20% 20%, #111c38 0%, var(--bg-deep) 60%, #04070d 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      line-height: 1.35;
+      user-select: none;
+    }
+
+    /* =========================================================
+       ANIMIERTE AMBIENTE LICHT-BLOBS IM HINTERGRUND
+       ========================================================= */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.32;
+      will-change: transform;
+    }
+
+    .blob-1 {
+      width: 46vw;
+      height: 46vw;
+      max-width: 680px;
+      max-height: 680px;
+      background: radial-gradient(circle, var(--accent-indigo), transparent 70%);
+      top: -12%;
+      left: -8%;
+      animation: floatBlob1 19s ease-in-out infinite alternate;
+    }
+
+    .blob-2 {
+      width: 42vw;
+      height: 42vw;
+      max-width: 620px;
+      max-height: 620px;
+      background: radial-gradient(circle, var(--accent-cyan), transparent 70%);
+      bottom: -14%;
+      right: -8%;
+      animation: floatBlob2 23s ease-in-out infinite alternate;
+    }
+
+    .blob-3 {
+      width: 34vw;
+      height: 34vw;
+      max-width: 500px;
+      max-height: 500px;
+      background: radial-gradient(circle, var(--accent-violet), transparent 70%);
+      top: 38%;
+      left: 58%;
+      opacity: 0.22;
+      animation: floatBlob3 26s ease-in-out infinite alternate;
+    }
+
+    .blob-4 {
+      width: 28vw;
+      height: 28vw;
+      max-width: 420px;
+      max-height: 420px;
+      background: radial-gradient(circle, var(--accent-gold), transparent 70%);
+      bottom: 8%;
+      left: 12%;
+      opacity: 0.16;
+      animation: floatBlob4 21s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatBlob1 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(6vw, 5vh) scale(1.12); }
+    }
+    @keyframes floatBlob2 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-7vw, -6vh) scale(1.08); }
+    }
+    @keyframes floatBlob3 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-5vw, 7vh) scale(1.15); }
+    }
+    @keyframes floatBlob4 {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(5vw, -5vh) scale(1.1); }
+    }
+
+    /* =========================================================
+       LIQUID-GLASS BASIS-KLASSEN
+       ========================================================= */
+    .glass {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.56), rgba(15, 23, 42, 0.72));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-glass);
+      border-radius: var(--radius-xl);
+    }
+
+    .glass-subtle {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-lg);
+    }
+
+    /* =========================================================
+       APP-LAYOUT (16:9 BEAMER & TABLET OPTIMIERT)
+       ========================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1540px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: clamp(8px, 1.2vh, 16px) clamp(12px, 1.6vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.2vh, 14px);
+    }
+
+    /* --- TOPBAR / STEUERLEISTE --- */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: var(--radius-lg);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo), var(--accent-gold));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(1.1rem, 1.5vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fff 0%, #bae6fd 60%, #fde68a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Segmented Filter */
+    .segmented {
+      display: inline-flex;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn:hover {
+      color: #fff;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(6, 182, 212, 0.85));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+    }
+
+    /* Pill Controls */
+    .pill-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-pill);
+      padding: 5px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .toggle-switch.on {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+    }
+
+    .toggle-switch.on::after {
+      transform: translateX(18px);
+    }
+
+    .mini-step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .mini-step-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-cyan));
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 10px 28px rgba(6, 182, 212, 0.5);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: rgba(254, 243, 199, 0.4);
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.38);
+      color: #fff;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.52);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: rgba(167, 243, 208, 0.35);
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.38);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: rgba(244, 63, 94, 0.42);
+      color: #fecdd3;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.32);
+    }
+
+    .btn-lg {
+      padding: 13px 26px;
+      font-size: clamp(1rem, 1.3vw, 1.2rem);
+      border-radius: 16px;
+    }
+
+    .btn-icon-only {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+    }
+
+    /* =========================================================
+       HAUPTBEREICH: SCOREBOARD + SPIELFELD
+       ========================================================= */
+    .main-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 270px 1fr 270px;
+      gap: clamp(10px, 1.4vw, 18px);
+      align-items: stretch;
+    }
+
+    /* --- TEAM CARDS --- */
+    .team-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .team-card.active-team {
+      border-color: rgba(56, 189, 248, 0.72);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 16px 42px rgba(6, 182, 212, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      background: linear-gradient(155deg, rgba(30, 58, 138, 0.42), rgba(15, 23, 42, 0.78));
+    }
+
+    .team-card.team-b.active-team {
+      border-color: rgba(245, 158, 11, 0.78);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.42), 0 16px 42px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      background: linear-gradient(155deg, rgba(120, 53, 15, 0.38), rgba(15, 23, 42, 0.78));
+    }
+
+    .team-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .turn-badge {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      transition: all 0.25s ease;
+    }
+
+    .team-card.active-team .turn-badge {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-indigo));
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.45);
+    }
+
+    .team-card.team-b.active-team .turn-badge {
+      background: linear-gradient(135deg, var(--accent-gold), var(--accent-orange));
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      display: none;
+    }
+
+    .team-card.active-team .pulse-dot {
+      display: inline-block;
+      animation: pulseDot 1.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    .team-name-input {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: #fff;
+      font-family: inherit;
+      font-size: clamp(1.25rem, 1.6vw, 1.6rem);
+      font-weight: 800;
+      padding: 4px 8px;
+      margin-left: -8px;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    .team-name-input:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .team-name-input:focus {
+      background: rgba(2, 6, 23, 0.65);
+      border-color: var(--accent-cyan);
+    }
+
+    .score-display-wrap {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 0;
+    }
+
+    .score-value {
+      font-size: clamp(3.4rem, 5.2vw, 5rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .score-target-label {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, var(--accent-indigo), var(--accent-cyan));
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 16px rgba(6, 182, 212, 0.6);
+    }
+
+    .team-b .progress-fill {
+      background: linear-gradient(90deg, var(--accent-orange), var(--accent-gold));
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.6);
+    }
+
+    .score-adjust {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .score-adjust-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .score-adjust-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* --- CENTER STAGE (SPIELFELD) --- */
+    .stage-card {
+      padding: clamp(12px, 1.6vh, 20px) clamp(14px, 2vw, 26px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(8px, 1.1vh, 14px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Phasen-Leiste */
+    .phase-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(2, 6, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .phase-step-badge {
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(135deg, var(--accent-indigo), var(--accent-violet));
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .deck-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .category-badge {
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .cat-normal {
+      background: rgba(6, 182, 212, 0.2);
+      color: #67e8f9;
+      border-color: rgba(6, 182, 212, 0.45);
+    }
+
+    .cat-christlich {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .cat-eigenes {
+      background: rgba(139, 92, 246, 0.24);
+      color: #ddd6fe;
+      border-color: rgba(139, 92, 246, 0.5);
+    }
+
+    /* Begriffspaar-Anzeige (riesig & Beamer-tauglich) */
+    .concept-banner {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: clamp(10px, 1.3vh, 16px) clamp(14px, 1.8vw, 22px);
+      border-radius: var(--radius-lg);
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.16) 0%, rgba(15, 23, 42, 0.65) 50%, rgba(245, 158, 11, 0.16) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .concept-side {
+      font-size: clamp(1.15rem, 2.05vw, 1.85rem);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .concept-left {
+      text-align: left;
+      color: #e0f2fe;
+    }
+
+    .concept-right {
+      text-align: right;
+      color: #fef3c7;
+    }
+
+    .concept-arrow {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* --- SVG HALBKREIS-SKALA --- */
+    .dial-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .dial-svg {
+      width: 100%;
+      height: auto;
+      max-height: 37vh;
+      min-height: 210px;
+      overflow: visible;
+      touch-action: none;
+      cursor: grab;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.5));
+    }
+
+    .dial-svg.locked {
+      cursor: default;
+    }
+
+    .dial-svg.dragging {
+      cursor: grabbing;
+    }
+
+    /* Animierte Blende (Vorhang/Schieber) */
+    #shutter-group {
+      transform-origin: 300px 300px;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #shutter-group.open {
+      transform: rotate(-182deg);
+    }
+
+    /* Zielbereich absolut unsichtbar wenn Blende zu */
+    #target-group {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.18s ease;
+    }
+
+    #target-group.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Nadel-Animation */
+    #needle-group {
+      transform-origin: 300px 300px;
+      transition: transform 0.08s linear;
+    }
+
+    .dial-svg.dragging #needle-group {
+      transition: none;
+    }
+
+    /* --- SLIDER & FEINSTEUERUNG --- */
+    .needle-controls {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: opacity 0.25s ease;
+    }
+
+    .needle-controls.disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .nudge-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 7px 11px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-width: 44px;
+    }
+
+    .nudge-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .dial-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.5), rgba(99, 102, 241, 0.55), rgba(245, 158, 11, 0.55));
+      outline: none;
+      cursor: pointer;
+    }
+
+    .dial-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.75);
+      cursor: grab;
+      transition: transform 0.15s ease;
+    }
+
+    .dial-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .dial-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--accent-cyan);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.75);
+      cursor: grab;
+    }
+
+    /* --- AKTIONSBEREICH & ERGEBNIS-BANNER --- */
+    .action-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-height: 78px;
+      justify-content: center;
+    }
+
+    .hint-text {
+      font-size: clamp(0.95rem, 1.2vw, 1.12rem);
+      color: #cbd5e1;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .hint-text strong {
+      color: #fff;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* Gegner-Tipp Buttons */
+    .guess-btn {
+      min-width: 170px;
+      padding: 13px 22px;
+      font-size: 1.1rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .guess-btn.selected {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(234, 88, 12, 0.45));
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+      transform: scale(1.03);
+    }
+
+    /* Ergebnis-Banner */
+    .result-banner {
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.16));
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .result-banner.zero-points {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(15, 23, 42, 0.6));
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .result-banner.bullseye {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 88, 12, 0.22));
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.28);
+    }
+
+    .result-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .result-headline {
+      font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .result-sub {
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* =========================================================
+       MODALS (EIGENES THEMA, NEUES SPIEL, SIEGER-MODAL)
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+      z-index: 52;
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-wide {
+      max-width: 780px;
+      max-height: 90dvh;
+      padding: 22px 24px;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .modal-wide > :not(.cat-list) {
+      flex-shrink: 0;
+    }
+
+    .modal-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .form-select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(2, 6, 23, 0.85);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .form-select:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    /* Kategorien-Manager Styling */
+    .cat-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cat-search {
+      flex: 1;
+      min-width: 180px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(2, 6, 23, 0.6);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .cat-search:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .cat-warning-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fecdd3;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .cat-warning-banner.show {
+      display: block;
+    }
+
+    .cat-source-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+    }
+
+    .source-badge.fallback {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+
+    .export-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.16));
+      border: 1px solid rgba(52, 211, 153, 0.52);
+      color: #ecfdf5;
+      font-size: 0.88rem;
+      font-weight: 700;
+      animation: popIn 0.25s ease;
+    }
+
+    .export-banner.show {
+      display: flex;
+    }
+
+    .export-banner-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .export-banner-sub {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .new-cat-box {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+
+    .new-cat-box.open {
+      display: flex;
+    }
+
+    .color-picker-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .color-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .color-swatch.selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+      transform: scale(1.12);
+    }
+
+    .cat-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.5) rgba(2, 6, 23, 0.35);
+    }
+
+    .cat-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .cat-list::-webkit-scrollbar-track {
+      background: rgba(2, 6, 23, 0.35);
+      border-radius: 9999px;
+    }
+
+    .cat-list::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+
+    .cat-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.72);
+    }
+
+    .cat-item {
+      flex-shrink: 0;
+      border-radius: var(--radius-lg);
+      background: rgba(2, 6, 23, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    .cat-item.disabled-cat {
+      opacity: 0.62;
+    }
+
+    .cat-item-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    .cat-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cat-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .cat-item-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-item-count {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+    }
+
+    .cat-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 9px;
+    }
+
+    .cat-pairs-body {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 14px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(2, 6, 23, 0.35);
+    }
+
+    .cat-item.expanded .cat-pairs-body {
+      display: flex;
+    }
+
+    .cat-inline-add {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .cat-inline-add input {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .cat-inline-add input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .pair-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.88rem;
+    }
+
+    .pair-text {
+      color: #e2e8f0;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .pair-text span {
+      color: var(--text-muted);
+      margin: 0 6px;
+    }
+
+    .pair-delete-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .pair-delete-btn:hover {
+      background: rgba(244, 63, 94, 0.25);
+      color: #fecdd3;
+    }
+
+    .cat-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(6, 182, 212, 0.22);
+      color: #bae6fd;
+      font-weight: 800;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(2, 6, 23, 0.65);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    /* Sieger-Modal & Konfetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 51;
+      pointer-events: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .winner-card {
+      max-width: 560px;
+      text-align: center;
+      align-items: center;
+      border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), 0 0 50px rgba(245, 158, 11, 0.28);
+    }
+
+    .winner-trophy {
+      font-size: 4rem;
+      line-height: 1;
+      filter: drop-shadow(0 8px 20px rgba(245, 158, 11, 0.5));
+    }
+
+    .winner-name {
+      font-size: clamp(2rem, 3.6vw, 2.8rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a, #f59e0b, #fb923c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .final-scores {
+      display: flex;
+      gap: 18px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .final-score-box {
+      flex: 1;
+      padding: 14px;
+      border-radius: var(--radius-lg);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .final-score-box .fs-name {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .final-score-box .fs-pts {
+      font-size: 2.4rem;
+      font-weight: 900;
+    }
+
+    /* Toast Nachricht */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      z-index: 60;
+      padding: 10px 20px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =========================================================
+       RESPONSIVE ANPASSUNGEN (TABLET & KLEINE SCREENS)
+       ========================================================= */
+    @media (max-width: 1120px) {
+      .main-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto;
+      }
+      .stage-card {
+        grid-column: 1 / -1;
+        order: 1;
+      }
+      .team-card.team-a {
+        order: 2;
+      }
+      .team-card.team-b {
+        order: 3;
+      }
+      .team-card {
+        padding: 14px;
+        gap: 8px;
+      }
+      .score-value {
+        font-size: 3rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 10px 12px;
+      }
+      .concept-banner {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 6px;
+      }
+      .concept-left, .concept-right {
+        text-align: center;
+      }
+      .concept-arrow {
+        margin: 0 auto;
+        width: 32px;
+        height: 32px;
+        transform: rotate(90deg);
+      }
+      .needle-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+        border-radius: var(--radius-lg);
+      }
+      .dial-slider {
+        min-width: 100%;
+        order: -1;
+      }
+    }
+
+    /* =========================================================
+       MEHRSPIELER-MODUS (QR-LOBBY & HANDY-CLIENT)
+       ========================================================= */
+    .mp-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.22), rgba(6, 182, 212, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+
+    .mp-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .mp-lobby-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .mp-lobby-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .qr-card {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .qr-code-box {
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-code-box img, .qr-code-box canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    .room-code-big {
+      font-size: 1.7rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #0f172a;
+      background: #e2e8f0;
+      padding: 4px 14px;
+      border-radius: 10px;
+    }
+
+    .mp-team-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .player-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .player-chip.is-medium {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.35), rgba(234, 88, 12, 0.45));
+      border-color: var(--accent-gold);
+      color: #fef3c7;
+    }
+
+    /* Smartphone Client View */
+    .client-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .client-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .client-team-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .client-team-btn {
+      padding: 16px 12px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: rgba(2, 6, 23, 0.55);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .client-team-btn.selected-a {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.25);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+    }
+
+    .client-team-btn.selected-b {
+      border-color: var(--accent-gold);
+      background: rgba(245, 158, 11, 0.25);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .client-scores-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       DYNAMISCHES MULTI-TEAM SCOREBOARD & REGIE-LEISTE
+       ========================================================= */
+    .teams-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .team-card-dyn {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: all 0.25s ease;
+      border-width: 1.5px;
+    }
+
+    .team-card-dyn.active-team {
+      transform: translateY(-2px);
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+    }
+
+    .team-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .team-color-bar {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .team-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .team-card-dyn .score-value {
+      font-size: clamp(2rem, 3vw, 2.75rem);
+    }
+
+    .team-card-dyn .team-name-input {
+      font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+      padding: 2px 6px;
+      margin-left: -4px;
+    }
+
+    .set-active-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .set-active-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    .host-rescue-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-ghost {
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .opp-teams-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .opp-team-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .opp-mini-btn {
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .opp-mini-btn.selected {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.45), rgba(234, 88, 12, 0.55));
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+    }
+  </style>
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Wavelength" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <!-- PeerJS & QRCode für Online-Mehrspielermodus (GitHub Pages) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+</head>
+<body>
+  <!-- Animierter Liquid-Glass Hintergrund -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="blob blob-4"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ==================== STEUERLEISTE (TOPBAR) ==================== -->
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17a9 9 0 0 1 18 0"></path>
+            <path d="M12 17L16.5 9.5"></path>
+            <circle cx="12" cy="17" r="2" fill="#ffffff"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">WAVELENGTH</div>
+          <div class="brand-sub">Jugendkreis Edition</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <!-- Mehrspieler (QR-Code) Button -->
+        <button id="btn-multiplayer" class="btn btn-gold" type="button" title="Handys per QR-Code verbinden (Geheimes Medium & Team-Steuerung)">
+          <span>📱 Mehrspieler</span>
+          <span id="mp-topbar-count" class="cat-badge-pill" style="display:none; background:rgba(2,6,23,0.45); color:#fff;">0</span>
+        </button>
+
+        <!-- Kategorien-Manager Button -->
+        <button id="btn-categories" class="btn btn-primary" type="button" title="Kategorien einsehen, ein-/ausschalten und neue erstellen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Kategorien</span>
+          <span id="cat-topbar-summary" class="cat-badge-pill">2/2 · 56</span>
+        </button>
+
+        <!-- Gegner-Tipp Toggle -->
+        <div class="pill-control" title="Gegnerisches Team tippt Links/Rechts für 1 Bonuspunkt">
+          <span>Gegner-Tipp</span>
+          <button id="toggle-opponent" class="toggle-switch on" type="button" aria-pressed="true" aria-label="Gegner-Tipp umschalten"></button>
+        </div>
+
+        <!-- Team-Anzahl (2–6 Teams) -->
+        <div class="pill-control" title="Anzahl der Teams (2 bis 6)">
+          <span>Teams:</span>
+          <button id="teams-minus" class="mini-step-btn" type="button" aria-label="Team entfernen">−</button>
+          <strong id="teams-count-display" style="min-width:18px; text-align:center;">2</strong>
+          <button id="teams-plus" class="mini-step-btn" type="button" aria-label="Team hinzufügen">+</button>
+        </div>
+
+        <!-- Zielpunkte -->
+        <div class="pill-control" title="Zielpunktzahl zum Gewinnen">
+          <span>Ziel:</span>
+          <button id="target-minus" class="mini-step-btn" type="button" aria-label="Zielpunkte verringern">−</button>
+          <strong id="target-score-display" style="min-width:22px; text-align:center;">10</strong>
+          <button id="target-plus" class="mini-step-btn" type="button" aria-label="Zielpunkte erhöhen">+</button>
+        </div>
+
+        <!-- Aktionen -->
+        <button id="btn-custom-topic" class="btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Eigenes Thema
+        </button>
+
+        <button id="btn-new-topic" class="btn" type="button" title="Aktuelles Begriffspaar überspringen">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Neues Thema
+        </button>
+
+        <button id="btn-new-game" class="btn btn-danger" type="button">
+          Neues Spiel
+        </button>
+
+        <button id="btn-sound" class="btn btn-icon-only" type="button" title="Sound an/aus" aria-label="Sound stummschalten">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== HAUPTBEREICH ==================== -->
+    <section id="teams-container" class="teams-strip" aria-label="Team-Punktestände"></section>
+
+    <main style="flex:1; display:flex; flex-direction:column;">
+      <section class="stage-card glass">
+        <!-- Phasen- & Kategorie-Leiste -->
+        <div class="phase-bar">
+          <div class="phase-pill">
+            <span id="phase-badge" class="phase-step-badge">Phase 1</span>
+            <span id="phase-title">Vorbereitung (Medium)</span>
+          </div>
+          <div class="deck-meta">
+            <span id="category-badge" class="category-badge cat-normal">Normal</span>
+            <span id="deck-counter" style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">1 / 56</span>
+          </div>
+        </div>
+
+        <!-- Begriffspaar -->
+        <div class="concept-banner">
+          <div id="concept-left" class="concept-side concept-left">Kalt</div>
+          <div class="concept-arrow" aria-hidden="true">↔</div>
+          <div id="concept-right" class="concept-side concept-right">Heiß</div>
+        </div>
+
+        <!-- Live Mehrspieler-Statusleiste -->
+        <div id="mp-stage-bar" class="mp-status-bar" style="display:none;"></div>
+
+        <!-- SVG Halbkreis-Skala -->
+        <div class="dial-wrapper">
+          <svg id="dial-svg" class="dial-svg locked" viewBox="0 0 600 336" role="img" aria-label="Wavelength Halbkreis-Skala">
+            <defs>
+              <!-- Clip-Pfad für den inneren Halbkreis (Radius 248) -->
+              <clipPath id="semicircle-clip">
+                <path d="M 52 300 A 248 248 0 0 1 548 300 Z" />
+              </clipPath>
+
+              <!-- Hintergrundverlauf der offenen Skala -->
+              <radialGradient id="dial-bg-grad" cx="50%" cy="100%" r="100%">
+                <stop offset="0%" stop-color="#1e293b" />
+                <stop offset="65%" stop-color="#0f172a" />
+                <stop offset="100%" stop-color="#070b14" />
+              </radialGradient>
+
+              <!-- Edler Glas-/Metall-Verlauf für die Blende -->
+              <radialGradient id="shutter-grad" cx="50%" cy="88%" r="92%">
+                <stop offset="0%" stop-color="#334155" />
+                <stop offset="45%" stop-color="#1e293b" />
+                <stop offset="85%" stop-color="#0f172a" />
+                <stop offset="100%" stop-color="#020617" />
+              </radialGradient>
+
+              <!-- Nadel-Verlauf -->
+              <linearGradient id="needle-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fb7185" />
+                <stop offset="50%" stop-color="#f43f5e" />
+                <stop offset="100%" stop-color="#e11d48" />
+              </linearGradient>
+
+              <!-- Glanz-Effekt für Zielsegmente -->
+              <linearGradient id="zone-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.28)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0.0)" />
+              </linearGradient>
+            </defs>
+
+            <!-- Äußerer Glasrahmen -->
+            <path d="M 38 300 A 262 262 0 0 1 562 300 Z" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)" stroke-width="2" />
+
+            <!-- Äußere Skala-Ticks (per JS generiert) -->
+            <g id="ticks-group"></g>
+
+            <!-- Geclippter Halbkreis-Innenbereich -->
+            <g clip-path="url(#semicircle-clip)">
+              <!-- Basis-Hintergrund -->
+              <path d="M 52 300 A 248 248 0 0 1 548 300 Z" fill="url(#dial-bg-grad)" />
+
+              <!-- Zielbereich (nur sichtbar wenn Blende geöffnet) -->
+              <g id="target-group">
+                <path id="zone-2-left" fill="#06b6d4" />
+                <path id="zone-2-right" fill="#06b6d4" />
+                <path id="zone-3-left" fill="#f97316" />
+                <path id="zone-3-right" fill="#f97316" />
+                <path id="zone-4-center" fill="#f59e0b" />
+                <!-- Subtiler Glanz über den Zonen -->
+                <path d="M 52 300 A 248 248 0 0 1 548 300 Z" fill="url(#zone-gloss)" pointer-events="none" />
+                <!-- Ziffern 2, 3, 4, 3, 2 -->
+                <g id="zone-labels" font-family="system-ui, sans-serif" font-weight="900" font-size="22" fill="#070b14" text-anchor="middle" dominant-baseline="central" pointer-events="none"></g>
+              </g>
+
+              <!-- Animierte Blende (Vorhang/Schieber) -->
+              <g id="shutter-group">
+                <path d="M 48 300 A 252 252 0 0 1 552 300 Z" fill="url(#shutter-grad)" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+                <!-- Radiale Deko-Ringe auf der Blende -->
+                <path d="M 105 300 A 195 195 0 0 1 495 300" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1.5" stroke-dasharray="6 8" />
+                <path d="M 162 300 A 138 138 0 0 1 438 300" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+                <!-- Dezentes Schloss-/Wellen-Symbol auf der geschlossenen Blende -->
+                <text x="300" y="185" fill="rgba(255,255,255,0.22)" font-size="18" font-weight="800" letter-spacing="4" text-anchor="middle">VERDECKT</text>
+              </g>
+            </g>
+
+            <!-- Untere Basislinie -->
+            <line x1="36" y1="300" x2="564" y2="300" stroke="rgba(255,255,255,0.25)" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Drehbare Nadel (0° = links, 90° = oben, 180° = rechts) -->
+            <g id="needle-group">
+              <!-- Nadel-Schatten -->
+              <line x1="300" y1="300" x2="300" y2="58" stroke="rgba(0,0,0,0.45)" stroke-width="10" stroke-linecap="round" />
+              <!-- Haupt-Nadel -->
+              <line x1="300" y1="300" x2="300" y2="56" stroke="url(#needle-grad)" stroke-width="6.5" stroke-linecap="round" />
+              <!-- Leuchtende Spitze -->
+              <circle cx="300" cy="56" r="6" fill="#fff" stroke="#f43f5e" stroke-width="3" />
+              <!-- Großer, gut greifbarer Griffpunkt -->
+              <circle cx="300" cy="116" r="15" fill="rgba(244, 63, 94, 0.28)" stroke="rgba(255,255,255,0.75)" stroke-width="2" />
+              <circle cx="300" cy="116" r="6" fill="#fff" />
+            </g>
+
+            <!-- Zentraler Drehpunkt (Hub) -->
+            <circle cx="300" cy="300" r="24" fill="#0f172a" stroke="rgba(255,255,255,0.35)" stroke-width="3" />
+            <circle cx="300" cy="300" r="11" fill="#f43f5e" />
+            <circle cx="300" cy="300" r="4.5" fill="#ffffff" />
+          </svg>
+        </div>
+
+        <!-- Slider & Feinsteuerung -->
+        <div id="needle-controls" class="needle-controls disabled">
+          <button class="nudge-btn" data-nudge="-5" type="button">−5°</button>
+          <button class="nudge-btn" data-nudge="-1" type="button">−1°</button>
+          <input id="dial-slider" class="dial-slider" type="range" min="0" max="180" step="0.5" value="90" aria-label="Nadelposition" />
+          <button class="nudge-btn" data-nudge="1" type="button">+1°</button>
+          <button class="nudge-btn" data-nudge="5" type="button">+5°</button>
+        </div>
+
+        <!-- Dynamischer Aktionsbereich je nach Phase -->
+        <div id="action-panel" class="action-panel"></div>
+        <!-- Regie-Leiste (Rückgängig & Überspringen) -->
+        <div id="host-rescue-bar" class="host-rescue-bar"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: EIGENES THEMA ==================== -->
+  <div id="modal-custom" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-custom-title">
+    <div class="modal-card glass">
+      <div id="modal-custom-title" class="modal-title">Eigenes Begriffspaar hinzufügen</div>
+      <div class="form-group">
+        <label class="form-label" for="select-custom-category">Kategorie</label>
+        <select id="select-custom-category" class="form-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-left-term">Linker Begriff (0°)</label>
+        <input id="input-left-term" class="form-input" type="text" placeholder="z. B. Typisch Montag" maxlength="50" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-right-term">Rechter Begriff (180°)</label>
+        <input id="input-right-term" class="form-input" type="text" placeholder="z. B. Typisch Samstag" maxlength="50" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-custom-cancel" class="btn" type="button">Abbrechen</button>
+        <button id="btn-custom-add" class="btn btn-primary" type="button">Zum Deck hinzufügen</button>
+        <button id="btn-custom-play" class="btn btn-gold" type="button">Sofort spielen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KATEGORIEN-MANAGER ==================== -->
+  <div id="modal-categories" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-cat-title">
+    <div class="modal-card modal-wide glass">
+      <div class="modal-header-row">
+        <div>
+          <div id="modal-cat-title" class="modal-title">Kategorien-Manager</div>
+          <div class="cat-source-row">
+            <div id="cat-modal-subtitle" style="font-size:0.86rem; color:var(--text-muted); font-weight:600;">
+              2 von 2 Kategorien aktiv · 56 Begriffspaare im Spiel
+            </div>
+            <span id="cat-source-badge" class="source-badge"></span>
+          </div>
+        </div>
+        <button id="btn-cat-close-top" class="btn btn-icon-only" type="button" aria-label="Schließen">✕</button>
+      </div>
+
+      <div id="cat-empty-warning" class="cat-warning-banner">
+        ⚠️ Keine Kategorie mit Begriffspaaren aktiv! Bitte schalte mindestens eine Kategorie ein oder füge ein Paar hinzu.
+      </div>
+
+      <!-- Export-Hinweis nach Änderungen -->
+      <div id="cat-export-banner" class="export-banner">
+        <div class="export-banner-text">
+          <span>Änderungen noch nicht als Datei exportiert</span>
+          <span class="export-banner-sub">Exportiere die aktualisierte <code>categories.js</code> und ersetze damit die alte Datei im Ordner.</span>
+        </div>
+        <button id="btn-export-banner" class="btn btn-emerald btn-sm" type="button">⬇ categories.js exportieren</button>
+      </div>
+
+      <div class="cat-toolbar">
+        <input id="cat-search-input" class="cat-search" type="search" placeholder="Begriffe oder Kategorien suchen..." aria-label="Begriffe suchen" />
+        <button id="btn-cats-all-on" class="btn btn-sm" type="button">Alle an</button>
+        <button id="btn-cats-all-off" class="btn btn-sm" type="button">Alle aus</button>
+        <button id="btn-toggle-new-cat" class="btn btn-gold btn-sm" type="button">+ Neue Kategorie</button>
+      </div>
+
+      <!-- Formular: Neue Kategorie erstellen -->
+      <div id="new-cat-box" class="new-cat-box">
+        <div style="font-weight:800; font-size:0.95rem; color:#fff;">Neue Kategorie anlegen</div>
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center;">
+          <input id="input-new-cat-name" class="form-input" style="padding:9px 12px; font-size:0.95rem;" type="text" placeholder="Kategoriename (z. B. Sommerfreizeit, Insider)" maxlength="32" />
+          <div id="new-cat-colors" class="color-picker-row" role="radiogroup" aria-label="Akzentfarbe wählen"></div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <input id="input-new-cat-left" class="form-input" style="padding:8px 12px; font-size:0.88rem;" type="text" placeholder="Optional: 1. Begriff links" maxlength="50" />
+          <input id="input-new-cat-right" class="form-input" style="padding:8px 12px; font-size:0.88rem;" type="text" placeholder="Optional: 1. Begriff rechts" maxlength="50" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="btn-cancel-new-cat" class="btn btn-sm" type="button">Abbrechen</button>
+          <button id="btn-create-new-cat" class="btn btn-primary btn-sm" type="button">Kategorie erstellen</button>
+        </div>
+      </div>
+
+      <!-- Liste aller Kategorien -->
+      <div id="cat-list" class="cat-list"></div>
+
+      <div class="modal-actions" style="justify-content:space-between; align-items:center; margin-top:2px;">
+        <button id="btn-reset-defaults" class="btn btn-danger btn-sm" type="button">Auf Datei-Stand zurücksetzen</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btn-export-js" class="btn btn-emerald" type="button" title="Aktuelle Kategorien als categories.js herunterladen">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            categories.js exportieren
+          </button>
+          <button id="btn-cat-done" class="btn btn-primary" type="button">Fertig</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEUES SPIEL BESTÄTIGEN ==================== -->
+  <div id="modal-confirm-reset" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+    <div class="modal-card glass">
+      <div id="modal-reset-title" class="modal-title">Neues Spiel starten?</div>
+      <p style="color:var(--text-muted); font-size:1rem;">
+        Alle aktuellen Punkte werden auf 0 zurückgesetzt und eine neue Runde wird gestartet.
+      </p>
+      <div class="modal-actions">
+        <button id="btn-reset-cancel" class="btn" type="button">Abbrechen</button>
+        <button id="btn-reset-confirm" class="btn btn-danger" type="button">Ja, neu starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SIEGER-ANIMATION ==================== -->
+  <canvas id="confetti-canvas"></canvas>
+  <div id="modal-winner" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winner-title">
+    <div class="modal-card winner-card glass">
+      <div class="winner-trophy" aria-hidden="true">🏆</div>
+      <div id="winner-subtitle" style="text-transform:uppercase; letter-spacing:0.12em; font-weight:800; color:var(--accent-cyan); font-size:0.9rem;">Gewinner</div>
+      <div id="winner-title" class="winner-name">Team Alpha</div>
+      <div id="final-scores-list" class="final-scores" style="flex-wrap:wrap;"></div>
+      <div class="modal-actions" style="width:100%; justify-content:center; margin-top:8px;">
+        <button id="btn-winner-new-game" class="btn btn-gold btn-lg" type="button">Neues Spiel starten</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MEHRSPIELER-LOBBY (QR-CODE) ==================== -->
+  <div id="modal-multiplayer" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-mp-title">
+    <div class="modal-card modal-wide glass">
+      <div class="modal-header-row">
+        <div>
+          <div id="modal-mp-title" class="modal-title">📱 Mehrspieler-Modus (Handys per QR-Code)</div>
+          <div style="font-size:0.86rem; color:var(--text-muted); font-weight:600; margin-top:2px;">
+            Das Medium sieht das Ziel geheim auf dem eigenen Handy – niemand am Beamer muss wegschauen!
+          </div>
+        </div>
+        <button id="btn-mp-close" class="btn btn-icon-only" type="button" aria-label="Schließen">✕</button>
+      </div>
+
+      <div id="mp-lobby-inactive" style="display:flex; flex-direction:column; gap:14px; padding:10px 0;">
+        <div class="glass-subtle" style="padding:16px; display:flex; flex-direction:column; gap:8px; font-size:0.94rem; color:#cbd5e1;">
+          <div><strong>1. Geheimes Medium:</strong> Ein Spieler des aktiven Teams tippt auf dem Handy auf „Ich bin das Medium“ und sieht die Zielzone nur auf seinem Display.</div>
+          <div><strong>2. Live-Steuerung:</strong> Das aktive Team kann die Nadel direkt vom Handy aus bewegen oder gemeinsam am Beamer diskutieren.</div>
+          <div><strong>3. Gegner-Abstimmung:</strong> In Phase 3 stimmen alle Spieler des gegnerischen Teams per Handy für <em>Links</em> oder <em>Rechts</em> ab.</div>
+        </div>
+        <div style="display:flex; justify-content:center; padding-top:6px;">
+          <button id="btn-mp-start" class="btn btn-gold btn-lg" type="button">📡 Raum &amp; QR-Code jetzt öffnen</button>
+        </div>
+      </div>
+
+      <div id="mp-lobby-active" style="display:none; flex-direction:column; gap:14px;">
+        <div class="mp-lobby-grid">
+          <div class="qr-card">
+            <div id="mp-qr-box" class="qr-code-box"></div>
+            <div style="font-size:0.75rem; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:0.06em;">Raumcode</div>
+            <div id="mp-room-code" class="room-code-big">----</div>
+            <button id="btn-mp-copy-link" class="btn btn-primary btn-sm" type="button" style="width:100%;">🔗 Link kopieren</button>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div id="mp-conn-status" style="font-size:0.88rem; font-weight:700; color:#67e8f9;">Verbinde mit Server...</div>
+
+            <div id="mp-teams-list" style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto;"></div>
+
+            <div style="font-size:0.8rem; color:var(--text-muted);">
+              Tipp: Du kannst dieses Fenster einfach schließen – der Raum bleibt im Hintergrund aktiv und Spieler können jederzeit über „📱 Mehrspieler“ nachjoinen.
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions" style="justify-content:space-between;">
+          <button id="btn-mp-stop" class="btn btn-danger btn-sm" type="button">Raum schließen</button>
+          <button id="btn-mp-done" class="btn btn-primary" type="button">Weiter zum Spiel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SMARTPHONE CLIENT VIEW (?join=CODE) ==================== -->
+  <div id="client-app" class="client-shell" style="display:none;"></div>
+
+  <!-- Toast-Benachrichtigung -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Externe Kategorien-Datei (muss im selben Ordner wie wavelength.html liegen) -->
+  <script src="categories.js"></script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+         1. EXTERNES THEMEN-DECK (categories.js) & FALLBACK
+         ========================================================= */
+      // Minimaler Notfall-Fallback, falls categories.js nicht im selben Ordner liegt (z. B. Vorschau)
+      const FALLBACK_DATA = {
+        exportedAt: "fallback",
+        categories: [
+          { id: "normal", name: "Normal", color: "#06b6d4", enabled: true, isDefault: true },
+          { id: "christlich", name: "Christlich", color: "#f59e0b", enabled: true, isDefault: true }
+        ],
+        cards: [
+          { id: 1, left: "Schlechter Pizzabelag", right: "Bester Pizzabelag", categoryId: "normal" },
+          { id: 2, left: "Total peinlich", right: "Extrem cool", categoryId: "normal" },
+          { id: 3, left: "Typisch Altes Testament", right: "Typisch Neues Testament", categoryId: "christlich" },
+          { id: 4, left: "Einschlaf-Lied", right: "Banger", categoryId: "christlich" }
+        ]
+      };
+
+      function normalizeExternalData(raw) {
+        if (!raw || !Array.isArray(raw.categories) || !Array.isArray(raw.cards)) {
+          return null;
+        }
+        const categories = raw.categories.map((c, idx) => ({
+          id: String(c.id || `cat_${idx + 1}`),
+          name: String(c.name || `Kategorie ${idx + 1}`),
+          color: String(c.color || "#06b6d4"),
+          enabled: c.enabled !== false,
+          isDefault: Boolean(c.isDefault)
+        }));
+        const cards = raw.cards.map((card, idx) => ({
+          id: card.id !== undefined ? card.id : idx + 1,
+          left: String(card.left || ""),
+          right: String(card.right || ""),
+          categoryId: String(card.categoryId || card.category || (categories[0] ? categories[0].id : "normal"))
+        })).filter((card) => card.left && card.right);
+
+        return {
+          exportedAt: raw.exportedAt || "",
+          categories,
+          cards
+        };
+      }
+
+      const externalData = normalizeExternalData(window.WAVELENGTH_DATA);
+      const isExternalFileLoaded = Boolean(externalData);
+      const baseData = externalData || FALLBACK_DATA;
+
+      function computeDataSignature(data) {
+        return JSON.stringify({
+          exportedAt: data.exportedAt || "",
+          categories: data.categories,
+          cards: data.cards
+        });
+      }
+
+      const baseDataSignature = computeDataSignature(baseData);
+
+      /* =========================================================
+         2. WEB AUDIO API SOUND-ENGINE (KOMPLETT OFFLINE)
+         ========================================================= */
+      class SoundEngine {
+        constructor() {
+          this.muted = false;
+          this.ctx = null;
+          this.lastTickTime = 0;
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+            return this.ctx;
+          } catch (err) {
+            return null;
+          }
+        }
+
+        playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch (err) {
+            // Audio-Fehler still ignorieren
+          }
+        }
+
+        playTick() {
+          const nowMs = performance.now();
+          if (nowMs - this.lastTickTime < 45) return;
+          this.lastTickTime = nowMs;
+          this.playTone(620, 0.035, "triangle", 0.045, 0);
+        }
+
+        playShutter(open) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(open ? 220 : 420, now);
+            osc.frequency.exponentialRampToValueAtTime(open ? 480 : 180, now + 0.24);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(0.07, now + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
+          } catch (err) {
+            // Audio-Fehler still ignorieren
+          }
+        }
+
+        playScore(points, hasBonus) {
+          if (points === 4) {
+            this.playTone(523.25, 0.16, "triangle", 0.1, 0.05);
+            this.playTone(659.25, 0.16, "triangle", 0.1, 0.16);
+            this.playTone(783.99, 0.18, "triangle", 0.11, 0.27);
+            this.playTone(1046.5, 0.42, "triangle", 0.12, 0.39);
+          } else if (points === 3) {
+            this.playTone(440, 0.16, "triangle", 0.09, 0.05);
+            this.playTone(554.37, 0.18, "triangle", 0.09, 0.18);
+            this.playTone(659.25, 0.32, "triangle", 0.1, 0.31);
+          } else if (points === 2) {
+            this.playTone(392, 0.16, "sine", 0.08, 0.05);
+            this.playTone(493.88, 0.26, "sine", 0.09, 0.19);
+          } else {
+            this.playTone(280, 0.2, "sawtooth", 0.05, 0.05);
+            this.playTone(210, 0.32, "sawtooth", 0.05, 0.2);
+          }
+          if (hasBonus) {
+            this.playTone(880, 0.2, "sine", 0.07, 0.52);
+          }
+        }
+
+        playFanfare() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+          const delays = [0, 0.12, 0.24, 0.36, 0.56, 0.7];
+          const durs = [0.14, 0.14, 0.14, 0.22, 0.14, 0.55];
+          notes.forEach((n, i) => this.playTone(n, durs[i], "triangle", 0.11, delays[i]));
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* =========================================================
+         3. SPIELZUSTAND (STATE) & KATEGORIEN-SPEICHER
+         ========================================================= */
+      const STORAGE_KEY = "wavelength_jugendkreis_v2";
+
+      const ACCENT_COLORS = [
+        "#06b6d4", // Cyan
+        "#f59e0b", // Gold
+        "#8b5cf6", // Violett
+        "#10b981", // Smaragd
+        "#f43f5e", // Rubinrot
+        "#3b82f6", // Blau
+        "#ec4899", // Pink
+        "#f97316"  // Orange
+      ];
+
+      function getDefaultCategories() {
+        return baseData.categories.map((c) => ({ ...c }));
+      }
+
+      function getDefaultCards() {
+        return baseData.cards.map((c) => ({ ...c }));
+      }
+
+      const state = {
+        categories: getDefaultCategories(),
+        allCards: getDefaultCards(),
+        playedIds: new Set(),
+        currentCard: null,
+        expandedCatIds: new Set(),
+        catSearchQuery: "",
+        selectedNewCatColor: ACCENT_COLORS[2],
+        hasUnsavedExportChanges: false,
+
+        teamPresets: [
+          { name: "Team Alpha", color: "#06b6d4" },
+          { name: "Team Omega", color: "#f59e0b" },
+          { name: "Team Gamma", color: "#10b981" },
+          { name: "Team Delta", color: "#f43f5e" },
+          { name: "Team Epsilon", color: "#8b5cf6" },
+          { name: "Team Zeta", color: "#3b82f6" }
+        ],
+        teams: [
+          { name: "Team Alpha", score: 0, color: "#06b6d4" },
+          { name: "Team Omega", score: 0, color: "#f59e0b" }
+        ],
+        activeTeam: 0,
+        targetScore: 10,
+        opponentGuessEnabled: true,
+
+        // Phasen: 1 = Vorbereitung, 2 = Raten, 3 = Gegner-Tipp, 4 = Auflösung
+        phase: 1,
+        mediumPeeked: false,
+        shutterOpen: false,
+
+        targetAngle: 90, // 14 bis 166 Grad
+        needleAngle: 90, // 0 bis 180 Grad
+        opponentGuesses: {}, // { teamIdx: 'left' | 'right' }
+        lastRoundResult: null,
+        historyStack: []
+      };
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+
+          // Falls categories.js zwischenzeitlich ersetzt wurde, hat die neue Datei Vorrang
+          if (parsed.baseSignature && parsed.baseSignature !== baseDataSignature) {
+            localStorage.removeItem(STORAGE_KEY);
+            state.hasUnsavedExportChanges = false;
+            return;
+          }
+
+          if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+            state.categories = parsed.categories;
+          }
+          if (Array.isArray(parsed.allCards)) {
+            state.allCards = parsed.allCards;
+          }
+          state.hasUnsavedExportChanges = Boolean(parsed.hasUnsavedExportChanges);
+        } catch (err) {
+          console.warn("Konnte localStorage nicht laden:", err);
+        }
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              baseSignature: baseDataSignature,
+              hasUnsavedExportChanges: state.hasUnsavedExportChanges,
+              categories: state.categories,
+              allCards: state.allCards
+            })
+          );
+        } catch (err) {
+          console.warn("Konnte localStorage nicht speichern:", err);
+        }
+      }
+
+      function markDataChanged() {
+        state.hasUnsavedExportChanges = true;
+        saveToStorage();
+        updateExportBanner();
+      }
+
+      /* =========================================================
+         4. DOM-REFERENZEN
+         ========================================================= */
+      const els = {
+        dialSvg: document.getElementById("dial-svg"),
+        ticksGroup: document.getElementById("ticks-group"),
+        targetGroup: document.getElementById("target-group"),
+        shutterGroup: document.getElementById("shutter-group"),
+        needleGroup: document.getElementById("needle-group"),
+        zone2L: document.getElementById("zone-2-left"),
+        zone2R: document.getElementById("zone-2-right"),
+        zone3L: document.getElementById("zone-3-left"),
+        zone3R: document.getElementById("zone-3-right"),
+        zone4C: document.getElementById("zone-4-center"),
+        zoneLabels: document.getElementById("zone-labels"),
+
+        dialSlider: document.getElementById("dial-slider"),
+        needleControls: document.getElementById("needle-controls"),
+
+        phaseBadge: document.getElementById("phase-badge"),
+        phaseTitle: document.getElementById("phase-title"),
+        categoryBadge: document.getElementById("category-badge"),
+        deckCounter: document.getElementById("deck-counter"),
+        conceptLeft: document.getElementById("concept-left"),
+        conceptRight: document.getElementById("concept-right"),
+        actionPanel: document.getElementById("action-panel"),
+
+        teamsContainer: document.getElementById("teams-container"),
+        teamsCountDisplay: document.getElementById("teams-count-display"),
+        hostRescueBar: document.getElementById("host-rescue-bar"),
+        targetScoreDisplay: document.getElementById("target-score-display"),
+
+        toggleOpponent: document.getElementById("toggle-opponent"),
+        btnSound: document.getElementById("btn-sound"),
+        iconSoundOn: document.getElementById("icon-sound-on"),
+        iconSoundOff: document.getElementById("icon-sound-off"),
+
+        modalCustom: document.getElementById("modal-custom"),
+        selectCustomCategory: document.getElementById("select-custom-category"),
+        inputLeftTerm: document.getElementById("input-left-term"),
+        inputRightTerm: document.getElementById("input-right-term"),
+
+        btnCategories: document.getElementById("btn-categories"),
+        catTopbarSummary: document.getElementById("cat-topbar-summary"),
+        modalCategories: document.getElementById("modal-categories"),
+        catModalSubtitle: document.getElementById("cat-modal-subtitle"),
+        catSourceBadge: document.getElementById("cat-source-badge"),
+        catEmptyWarning: document.getElementById("cat-empty-warning"),
+        catExportBanner: document.getElementById("cat-export-banner"),
+        btnExportBanner: document.getElementById("btn-export-banner"),
+        btnExportJs: document.getElementById("btn-export-js"),
+        catSearchInput: document.getElementById("cat-search-input"),
+        newCatBox: document.getElementById("new-cat-box"),
+        inputNewCatName: document.getElementById("input-new-cat-name"),
+        inputNewCatLeft: document.getElementById("input-new-cat-left"),
+        inputNewCatRight: document.getElementById("input-new-cat-right"),
+        newCatColors: document.getElementById("new-cat-colors"),
+        catList: document.getElementById("cat-list"),
+        btnResetDefaults: document.getElementById("btn-reset-defaults"),
+
+        modalConfirmReset: document.getElementById("modal-confirm-reset"),
+        modalWinner: document.getElementById("modal-winner"),
+        winnerTitle: document.getElementById("winner-title"),
+        winnerSubtitle: document.getElementById("winner-subtitle"),
+        finalScoresList: document.getElementById("final-scores-list"),
+        confettiCanvas: document.getElementById("confetti-canvas"),
+        toast: document.getElementById("toast")
+      };
+
+      /* =========================================================
+         5. SVG-GEOMETRIE & HALBKREIS-ZEICHNUNG
+         ========================================================= */
+      const CX = 300;
+      const CY = 300;
+      const DIAL_R = 248;
+
+      // Winkel 0° = ganz links (180° Standard-Polarkoordinaten), 90° = oben, 180° = ganz rechts
+      function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = ((180 - angleDeg) * Math.PI) / 180;
+        return {
+          x: cx + r * Math.cos(rad),
+          y: cy - r * Math.sin(rad)
+        };
+      }
+
+      function describeWedge(cx, cy, r, startDeg, endDeg) {
+        const clampedStart = Math.max(0, Math.min(180, startDeg));
+        const clampedEnd = Math.max(0, Math.min(180, endDeg));
+        if (clampedEnd <= clampedStart) return "";
+        const start = polarToCartesian(cx, cy, r, clampedStart);
+        const end = polarToCartesian(cx, cy, r, clampedEnd);
+        const largeArc = clampedEnd - clampedStart > 180 ? 1 : 0;
+        return `M ${cx} ${cy} L ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)} Z`;
+      }
+
+      function buildTicks() {
+        let html = "";
+        for (let deg = 0; deg <= 180; deg += 5) {
+          const isMajor = deg % 30 === 0;
+          const isMid = deg % 15 === 0 && !isMajor;
+          const rOuter = 262;
+          const rInner = isMajor ? 246 : isMid ? 251 : 255;
+          const p1 = polarToCartesian(CX, CY, rOuter, deg);
+          const p2 = polarToCartesian(CX, CY, rInner, deg);
+          const stroke = isMajor ? "rgba(255,255,255,0.62)" : "rgba(255,255,255,0.24)";
+          const width = isMajor ? 2.5 : 1.3;
+          html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`;
+        }
+        els.ticksGroup.innerHTML = html;
+      }
+
+      function renderTargetZones() {
+        const t = state.targetAngle;
+        // Zonenbreiten: Mitte ±4.5° (4 Pkt), Daneben ±4.5°..±12.5° (3 Pkt), Außen ±12.5°..±20.5° (2 Pkt)
+        els.zone2L.setAttribute("d", describeWedge(CX, CY, DIAL_R, t - 20.5, t - 12.5));
+        els.zone3L.setAttribute("d", describeWedge(CX, CY, DIAL_R, t - 12.5, t - 4.5));
+        els.zone4C.setAttribute("d", describeWedge(CX, CY, DIAL_R, t - 4.5, t + 4.5));
+        els.zone3R.setAttribute("d", describeWedge(CX, CY, DIAL_R, t + 4.5, t + 12.5));
+        els.zone2R.setAttribute("d", describeWedge(CX, CY, DIAL_R, t + 12.5, t + 20.5));
+
+        const labels = [
+          { text: "2", deg: t - 16.5 },
+          { text: "3", deg: t - 8.5 },
+          { text: "4", deg: t },
+          { text: "3", deg: t + 8.5 },
+          { text: "2", deg: t + 16.5 }
+        ];
+
+        const labelRadius = 212;
+        let labelHtml = "";
+        labels.forEach((lbl) => {
+          if (lbl.deg >= 2 && lbl.deg <= 178) {
+            const pos = polarToCartesian(CX, CY, labelRadius, lbl.deg);
+            const rot = lbl.deg - 90;
+            labelHtml += `<text x="${pos.x.toFixed(1)}" y="${pos.y.toFixed(1)}" transform="rotate(${rot.toFixed(1)} ${pos.x.toFixed(1)} ${pos.y.toFixed(1)})">${lbl.text}</text>`;
+          }
+        });
+        els.zoneLabels.innerHTML = labelHtml;
+      }
+
+      function updateNeedleVisual(angleDeg) {
+        const clamped = Math.max(0, Math.min(180, angleDeg));
+        state.needleAngle = clamped;
+        const rot = clamped - 90; // 90° ist gerade nach oben
+        els.needleGroup.style.transform = `rotate(${rot}deg)`;
+        els.dialSlider.value = clamped;
+      }
+
+      function setShutter(open, playAudio = true) {
+        if (state.shutterOpen === open) return;
+        state.shutterOpen = open;
+        if (playAudio) sound.playShutter(open);
+
+        if (open) {
+          els.targetGroup.classList.add("visible");
+          els.shutterGroup.classList.add("open");
+        } else {
+          els.shutterGroup.classList.remove("open");
+          // Nach Schließ-Animation Ziel komplett ausblenden, damit nichts durchblitzt
+          setTimeout(() => {
+            if (!state.shutterOpen) {
+              els.targetGroup.classList.remove("visible");
+            }
+          }, 520);
+        }
+      }
+
+      /* =========================================================
+         6. DECK- & KATEGORIEN-MANAGEMENT
+         ========================================================= */
+      function getCategoryById(id) {
+        return state.categories.find((c) => c.id === id) || { id, name: "Unbekannt", color: "#8b5cf6", enabled: true };
+      }
+
+      function getFilteredDeck() {
+        const enabledIds = new Set(state.categories.filter((c) => c.enabled).map((c) => c.id));
+        return state.allCards.filter((card) => enabledIds.has(card.categoryId));
+      }
+
+      function updateCategorySummaryBadges() {
+        const totalCats = state.categories.length;
+        const activeCats = state.categories.filter((c) => c.enabled).length;
+        const activePairs = getFilteredDeck().length;
+        els.catTopbarSummary.textContent = `${activeCats}/${totalCats} · ${activePairs}`;
+        els.catModalSubtitle.textContent = `${activeCats} von ${totalCats} Kategorien aktiv · ${activePairs} Begriffspaare im Spiel`;
+        els.catEmptyWarning.classList.toggle("show", activePairs === 0);
+
+        if (isExternalFileLoaded) {
+          els.catSourceBadge.textContent = "✓ categories.js aktiv";
+          els.catSourceBadge.classList.remove("fallback");
+        } else {
+          els.catSourceBadge.textContent = "Fallback (categories.js nicht gefunden)";
+          els.catSourceBadge.classList.add("fallback");
+        }
+        updateExportBanner();
+      }
+
+      function updateExportBanner() {
+        if (!els.catExportBanner) return;
+        els.catExportBanner.classList.toggle("show", state.hasUnsavedExportChanges);
+      }
+
+      function buildCategoriesJsContent() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          categories: state.categories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            color: c.color,
+            enabled: Boolean(c.enabled),
+            isDefault: Boolean(c.isDefault)
+          })),
+          cards: state.allCards.map((card) => ({
+            id: card.id,
+            left: card.left,
+            right: card.right,
+            categoryId: card.categoryId
+          }))
+        };
+
+        const header = [
+          "/**",
+          " * Wavelength – Jugendkreis Edition",
+          " * Externe Kategorien- und Themen-Datei (komplett offline nutzbar)",
+          " *",
+          " * Lege diese Datei in denselben Ordner wie wavelength.html und ersetze",
+          " * damit die bestehende categories.js, um alle Änderungen zu übernehmen.",
+          " */",
+          ""
+        ].join("\n");
+
+        return `${header}window.WAVELENGTH_DATA = ${JSON.stringify(payload, null, 2)};\n`;
+      }
+
+      function exportCategoriesJs() {
+        try {
+          const jsContent = buildCategoriesJsContent();
+          const blob = new Blob([jsContent], { type: "application/javascript;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "categories.js";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          state.hasUnsavedExportChanges = false;
+          saveToStorage();
+          updateExportBanner();
+          sound.playTick();
+          showToast("categories.js exportiert! Ersetze damit die alte Datei im Ordner.");
+        } catch (err) {
+          console.error("Export fehlgeschlagen:", err);
+          showToast("Export fehlgeschlagen – bitte erneut versuchen.");
+        }
+      }
+
+      function drawNextCard() {
+        const pool = getFilteredDeck();
+        updateCategorySummaryBadges();
+
+        if (pool.length === 0) {
+          state.currentCard = null;
+          renderCard();
+          showToast("Keine aktive Kategorie mit Begriffspaaren!");
+          return false;
+        }
+
+        let available = pool.filter((c) => !state.playedIds.has(c.id));
+
+        if (available.length === 0) {
+          // Alle Karten der aktiven Kategorien gespielt -> neu mischen
+          pool.forEach((c) => state.playedIds.delete(c.id));
+          available = pool;
+          showToast("Alle aktiven Themen durchgespielt – Deck neu gemischt!");
+        }
+
+        const picked = available[Math.floor(Math.random() * available.length)];
+        state.playedIds.add(picked.id);
+        state.currentCard = picked;
+        renderCard();
+        return true;
+      }
+
+      function renderCard() {
+        updateCategorySummaryBadges();
+        const pool = getFilteredDeck();
+
+        if (!state.currentCard) {
+          els.conceptLeft.textContent = "Keine Kategorie aktiv";
+          els.conceptRight.textContent = "Bitte Kategorie wählen";
+          els.categoryBadge.className = "category-badge";
+          els.categoryBadge.style.background = "rgba(244, 63, 94, 0.2)";
+          els.categoryBadge.style.color = "#fecdd3";
+          els.categoryBadge.style.borderColor = "rgba(244, 63, 94, 0.5)";
+          els.categoryBadge.textContent = "Leer";
+          els.deckCounter.textContent = `0 / 0`;
+          return;
+        }
+
+        els.conceptLeft.textContent = state.currentCard.left;
+        els.conceptRight.textContent = state.currentCard.right;
+
+        const cat = getCategoryById(state.currentCard.categoryId);
+        els.categoryBadge.className = "category-badge";
+        els.categoryBadge.style.background = `${cat.color}2e`;
+        els.categoryBadge.style.color = "#ffffff";
+        els.categoryBadge.style.borderColor = `${cat.color}99`;
+        els.categoryBadge.textContent = cat.name;
+
+        const playedInPool = pool.filter((c) => state.playedIds.has(c.id)).length;
+        els.deckCounter.textContent = `${playedInPool} / ${pool.length}`;
+      }
+
+      /* =========================================================
+         7. RUNDEN-LOGIK, UNDO/SKIP & MULTI-TEAM UI-RENDERING
+         ========================================================= */
+      function pushHistory(label = "") {
+        const snap = {
+          label,
+          teams: state.teams.map((t) => ({ ...t })),
+          activeTeam: state.activeTeam,
+          phase: state.phase,
+          mediumPeeked: state.mediumPeeked,
+          shutterOpen: state.shutterOpen,
+          targetAngle: state.targetAngle,
+          needleAngle: state.needleAngle,
+          opponentGuesses: { ...state.opponentGuesses },
+          lastRoundResult: state.lastRoundResult ? JSON.parse(JSON.stringify(state.lastRoundResult)) : null,
+          currentCard: state.currentCard ? { ...state.currentCard } : null,
+          mediumPeerId: typeof mp !== "undefined" ? mp.mediumPeerId : null,
+          opponentVotes: typeof mp !== "undefined" ? { ...mp.opponentVotes } : {}
+        };
+        state.historyStack.push(snap);
+        if (state.historyStack.length > 25) state.historyStack.shift();
+      }
+
+      function undoLastAction() {
+        if (state.historyStack.length === 0) {
+          showToast("Nichts zum Rückgängigmachen vorhanden.");
+          return;
+        }
+        const snap = state.historyStack.pop();
+        state.teams = snap.teams;
+        state.activeTeam = Math.min(snap.activeTeam, state.teams.length - 1);
+        state.phase = snap.phase;
+        state.mediumPeeked = snap.mediumPeeked;
+        state.targetAngle = snap.targetAngle;
+        state.opponentGuesses = snap.opponentGuesses || {};
+        state.lastRoundResult = snap.lastRoundResult;
+        state.currentCard = snap.currentCard;
+        if (typeof mp !== "undefined") {
+          mp.mediumPeerId = snap.mediumPeerId;
+          mp.opponentVotes = snap.opponentVotes || {};
+        }
+
+        renderTargetZones();
+        updateNeedleVisual(snap.needleAngle);
+        setShutter(snap.shutterOpen, false);
+        if (!snap.shutterOpen) els.targetGroup.classList.remove("visible");
+        renderCard();
+        renderUI();
+        sound.playTick();
+        showToast("↩ Aktion rückgängig gemacht!");
+      }
+
+      function skipCurrentPhase() {
+        pushHistory("Phase übersprungen");
+        if (state.phase === 1) {
+          setShutter(false, false);
+          els.targetGroup.classList.remove("visible");
+          state.phase = 2;
+          renderUI();
+          showToast("⏭ Phase 1 übersprungen → Raten");
+        } else if (state.phase === 2) {
+          if (state.opponentGuessEnabled) {
+            state.phase = 3;
+            state.opponentGuesses = {};
+            if (typeof mp !== "undefined") mp.opponentVotes = {};
+            renderUI();
+            showToast("⏭ Weiter zum Gegner-Tipp");
+          } else {
+            evaluateRound(false);
+          }
+        } else if (state.phase === 3) {
+          evaluateRound(false);
+          showToast("⏭ Gegner-Tipp übersprungen → Aufgelöst");
+        } else if (state.phase === 4) {
+          startNewRound(true, false);
+        }
+      }
+
+      function randomizeTarget() {
+        state.targetAngle = Math.round((14 + Math.random() * 152) * 2) / 2;
+        renderTargetZones();
+      }
+
+      function startNewRound(switchTeam = false, saveHist = true) {
+        if (saveHist && state.currentCard) {
+          pushHistory("Nächste Runde");
+        }
+        if (switchTeam) {
+          state.activeTeam = (state.activeTeam + 1) % state.teams.length;
+        }
+        state.phase = 1;
+        state.mediumPeeked = false;
+        state.opponentGuesses = {};
+        state.lastRoundResult = null;
+
+        setShutter(false, false);
+        els.targetGroup.classList.remove("visible");
+        randomizeTarget();
+        updateNeedleVisual(90);
+        drawNextCard();
+        renderUI();
+      }
+
+      function evaluateRound(saveHist = true) {
+        if (saveHist) pushHistory("Auflösung");
+        const diff = Math.abs(state.needleAngle - state.targetAngle);
+        let activePts = 0;
+        if (diff <= 4.5) activePts = 4;
+        else if (diff <= 12.5) activePts = 3;
+        else if (diff <= 20.5) activePts = 2;
+
+        const targetIsLeft = state.targetAngle < state.needleAngle;
+        const targetIsRight = state.targetAngle > state.needleAngle;
+        const bonusTeams = [];
+
+        if (state.opponentGuessEnabled && activePts < 4) {
+          state.teams.forEach((team, idx) => {
+            if (idx === state.activeTeam) return;
+            const g = state.opponentGuesses[idx];
+            if ((g === "left" && targetIsLeft) || (g === "right" && targetIsRight)) {
+              team.score += 1;
+              bonusTeams.push({ idx, name: team.name });
+            }
+          });
+        }
+
+        state.teams[state.activeTeam].score += activePts;
+
+        state.lastRoundResult = {
+          activePts,
+          activeTeamIdx: state.activeTeam,
+          bonusTeams
+        };
+        state.phase = 4;
+        setShutter(true, true);
+        sound.playScore(activePts, bonusTeams.length > 0);
+        renderUI();
+        checkWinner();
+      }
+
+      function checkWinner() {
+        const hasWinner = state.teams.some((t) => t.score >= state.targetScore);
+        if (hasWinner) {
+          setTimeout(() => {
+            showWinnerModal();
+          }, 950);
+        }
+      }
+
+      function renderTeamsStrip() {
+        els.teamsCountDisplay.textContent = String(state.teams.length);
+        els.teamsContainer.innerHTML = state.teams
+          .map((team, idx) => {
+            const isActive = state.activeTeam === idx;
+            const pct = Math.min(100, Math.max(0, (team.score / state.targetScore) * 100));
+            const borderStyle = isActive
+              ? `border-color:${team.color}; box-shadow: 0 0 0 1px ${team.color}88, 0 12px 30px ${team.color}33;`
+              : "";
+            return `
+              <div class="team-card-dyn glass ${isActive ? "active-team" : ""}" style="${borderStyle}" data-team-card="${idx}">
+                <div class="team-card-top">
+                  <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">
+                    <span class="team-color-bar" style="background:${team.color}; box-shadow:0 0 8px ${team.color};"></span>
+                    <input class="team-name-input" data-team-name="${idx}" type="text" value="${escapeHtml(team.name)}" maxlength="20" aria-label="Teamname ${idx + 1}" />
+                  </div>
+                  ${
+                    isActive
+                      ? `<span class="turn-badge" style="background:${team.color}; color:#070b14; padding:3px 9px;"><span class="pulse-dot" style="display:inline-block; background:#070b14;"></span>Dran</span>`
+                      : `<button type="button" class="set-active-btn" data-set-active="${idx}" title="Dieses Team jetzt an den Zug setzen">Dran?</button>`
+                  }
+                </div>
+                <div class="team-score-row">
+                  <div style="display:flex; align-items:baseline; gap:4px;">
+                    <span class="score-value">${team.score}</span>
+                    <span class="score-target-label" style="font-size:0.95rem;">/ ${state.targetScore}</span>
+                  </div>
+                  <div class="score-adjust-btns">
+                    <button class="mini-step-btn" data-adjust-team="${idx}" data-delta="-1" type="button" aria-label="Punkt abziehen">−</button>
+                    <button class="mini-step-btn" data-adjust-team="${idx}" data-delta="1" type="button" aria-label="Punkt hinzufügen">+</button>
+                  </div>
+                </div>
+                <div class="progress-track" style="height:8px;">
+                  <div class="progress-fill" style="width:${pct}%; background:${team.color}; box-shadow:0 0 12px ${team.color}99;"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderRescueBar() {
+        const canUndo = state.historyStack.length > 0;
+        const skipLabel =
+          state.phase === 1
+            ? "⏭ Direkt zum Raten"
+            : state.phase === 2
+            ? (state.opponentGuessEnabled ? "⏭ Zum Gegner-Tipp" : "⏭ Direkt auflösen")
+            : state.phase === 3
+            ? "⏭ Direkt auflösen"
+            : "⏭ Nächste Runde";
+
+        const showResetMedium =
+          state.phase === 1 && typeof mp !== "undefined" && mp.active && mp.mediumPeerId;
+        const showClearVotes = state.phase === 3;
+
+        els.hostRescueBar.innerHTML = `
+          <button id="btn-host-undo" class="btn btn-ghost" type="button" ${canUndo ? "" : "disabled"} title="Letzte Aktion rückgängig machen (inkl. Punkte & Phase)">
+            ↩ Rückgängig ${canUndo ? `(${state.historyStack.length})` : ""}
+          </button>
+          <button id="btn-host-skip" class="btn btn-ghost" type="button" title="Aktuelle Phase überspringen, falls etwas hängt">
+            ${skipLabel}
+          </button>
+          ${
+            showResetMedium
+              ? `<button id="btn-host-reset-med" class="btn btn-ghost" type="button" title="Medium freigeben, falls sich jemand verklickt hat">🔄 Medium freigeben</button>`
+              : ""
+          }
+          ${
+            showClearVotes
+              ? `<button id="btn-host-clear-votes" class="btn btn-ghost" type="button" title="Alle Links/Rechts-Tipps zurücksetzen">🧹 Tipps leeren</button>`
+              : ""
+          }
+        `;
+
+        document.getElementById("btn-host-undo").addEventListener("click", undoLastAction);
+        document.getElementById("btn-host-skip").addEventListener("click", skipCurrentPhase);
+        const resetMedBtn = document.getElementById("btn-host-reset-med");
+        if (resetMedBtn) {
+          resetMedBtn.addEventListener("click", () => {
+            if (typeof mp !== "undefined") {
+              mp.mediumPeerId = null;
+              state.mediumPeeked = false;
+              renderUI();
+              showToast("Medium freigegeben – jemand Neues kann jetzt wählen!");
+            }
+          });
+        }
+        const clearVotesBtn = document.getElementById("btn-host-clear-votes");
+        if (clearVotesBtn) {
+          clearVotesBtn.addEventListener("click", () => {
+            state.opponentGuesses = {};
+            if (typeof mp !== "undefined") mp.opponentVotes = {};
+            renderUI();
+            showToast("Alle Gegner-Tipps zurückgesetzt!");
+          });
+        }
+      }
+
+      function renderUI() {
+        renderTeamsStrip();
+        els.targetScoreDisplay.textContent = state.targetScore;
+
+        // Nadel-Sperre nur in Phase 2 aufheben
+        const canMoveNeedle = state.phase === 2;
+        els.dialSvg.classList.toggle("locked", !canMoveNeedle);
+        els.needleControls.classList.toggle("disabled", !canMoveNeedle);
+
+        const activeName = state.teams[state.activeTeam].name;
+        const nextTeamName = state.teams[(state.activeTeam + 1) % state.teams.length].name;
+
+        if (state.phase === 1) {
+          els.phaseBadge.textContent = "Phase 1";
+          els.phaseTitle.textContent = "Vorbereitung (Medium)";
+          if (!state.shutterOpen) {
+            els.actionPanel.innerHTML = `
+              <div class="hint-text">Nur das Medium von <strong>${escapeHtml(activeName)}</strong> schaut hin (oder nutzt sein Handy)!</div>
+              <div class="action-buttons">
+                <button id="act-show-target" class="btn btn-gold btn-lg" type="button">👁 Ziel am Beamer anzeigen</button>
+              </div>
+            `;
+            document.getElementById("act-show-target").addEventListener("click", () => {
+              pushHistory("Ziel angezeigt");
+              state.mediumPeeked = true;
+              setShutter(true, true);
+              renderUI();
+            });
+          } else {
+            els.actionPanel.innerHTML = `
+              <div class="hint-text">Position merken! Danach Blende schließen und deinen Hinweis nennen.</div>
+              <div class="action-buttons">
+                <button id="act-close-shutter" class="btn btn-primary btn-lg" type="button">🔒 Blende schließen &amp; weiter</button>
+              </div>
+            `;
+            document.getElementById("act-close-shutter").addEventListener("click", () => {
+              pushHistory("Blende geschlossen");
+              setShutter(false, true);
+              state.phase = 2;
+              renderUI();
+            });
+          }
+        } else if (state.phase === 2) {
+          els.phaseBadge.textContent = "Phase 2";
+          els.phaseTitle.textContent = `Raten (${activeName})`;
+          const nextBtnText = state.opponentGuessEnabled ? "✔ Position einloggen" : "✨ Auflösen!";
+          const nextBtnClass = state.opponentGuessEnabled ? "btn-primary" : "btn-gold";
+          els.actionPanel.innerHTML = `
+            <div class="hint-text"><strong>${escapeHtml(activeName)}</strong> diskutiert und stellt die Nadel ein.</div>
+            <div class="action-buttons">
+              <button id="act-lock-needle" class="btn ${nextBtnClass} btn-lg" type="button">${nextBtnText}</button>
+            </div>
+          `;
+          document.getElementById("act-lock-needle").addEventListener("click", () => {
+            if (state.opponentGuessEnabled) {
+              pushHistory("Nadel eingeloggt");
+              state.phase = 3;
+              state.opponentGuesses = {};
+              if (typeof mp !== "undefined") mp.opponentVotes = {};
+              renderUI();
+            } else {
+              evaluateRound(true);
+            }
+          });
+        } else if (state.phase === 3) {
+          els.phaseBadge.textContent = "Phase 3";
+          els.phaseTitle.textContent = "Gegner-Tipp (+1 Bonus)";
+          const oppHtml = state.teams
+            .map((t, idx) => {
+              if (idx === state.activeTeam) return "";
+              const g = state.opponentGuesses[idx];
+              return `
+                <div class="opp-team-pill" style="border-color:${t.color}66;">
+                  <span class="team-color-bar" style="background:${t.color};"></span>
+                  <strong style="font-size:0.9rem;">${escapeHtml(t.name)}</strong>
+                  <button type="button" class="opp-mini-btn ${g === "left" ? "selected" : ""}" data-opp-team="${idx}" data-opp-side="left">⬅ Links</button>
+                  <button type="button" class="opp-mini-btn ${g === "right" ? "selected" : ""}" data-opp-team="${idx}" data-opp-side="right">Rechts ➡</button>
+                </div>
+              `;
+            })
+            .join("");
+
+          els.actionPanel.innerHTML = `
+            <div class="hint-text">Alle anderen Teams tippen: Liegt die Zielmitte links oder rechts von der Nadel?</div>
+            <div class="opp-teams-grid">${oppHtml}</div>
+            <div class="action-buttons">
+              <button id="act-reveal" class="btn btn-gold btn-lg" type="button">✨ Jetzt auflösen!</button>
+            </div>
+          `;
+          els.actionPanel.querySelectorAll("[data-opp-team]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const tIdx = parseInt(btn.dataset.oppTeam, 10);
+              const side = btn.dataset.oppSide;
+              state.opponentGuesses[tIdx] = state.opponentGuesses[tIdx] === side ? null : side;
+              sound.playTick();
+              renderUI();
+            });
+          });
+          document.getElementById("act-reveal").addEventListener("click", () => {
+            evaluateRound(true);
+          });
+        } else if (state.phase === 4 && state.lastRoundResult) {
+          els.phaseBadge.textContent = "Phase 4";
+          els.phaseTitle.textContent = "Auflösung";
+          const { activePts, bonusTeams } = state.lastRoundResult;
+          const bannerClass = activePts === 4 ? "bullseye" : activePts === 0 ? "zero-points" : "";
+          const headline =
+            activePts === 4
+              ? `🎯 Volltreffer! +4 Punkte für ${escapeHtml(activeName)}!`
+              : activePts === 3
+              ? `🔥 Stark! +3 Punkte für ${escapeHtml(activeName)}!`
+              : activePts === 2
+              ? `👍 Knapp dran! +2 Punkte für ${escapeHtml(activeName)}!`
+              : `😅 Leider daneben! 0 Punkte für ${escapeHtml(activeName)}.`;
+
+          let subline = "";
+          if (state.opponentGuessEnabled) {
+            if (bonusTeams && bonusTeams.length > 0) {
+              const names = bonusTeams.map((b) => escapeHtml(b.name)).join(", ");
+              subline = `Gegner-Tipp richtig! +1 Bonuspunkt für: ${names}.`;
+            } else if (activePts === 4) {
+              subline = `Kein Gegner-Bonus möglich (Volltreffer in der 4er-Zone).`;
+            } else {
+              subline = `Kein Gegner-Bonuspunkt in dieser Runde.`;
+            }
+          } else {
+            subline = `Als Nächstes ist ${escapeHtml(nextTeamName)} dran!`;
+          }
+
+          els.actionPanel.innerHTML = `
+            <div class="result-banner ${bannerClass}">
+              <div class="result-info">
+                <div class="result-headline">${headline}</div>
+                <div class="result-sub">${subline}</div>
+              </div>
+              <button id="act-next-round" class="btn btn-emerald btn-lg" type="button">Nächste Runde ➡</button>
+            </div>
+          `;
+          document.getElementById("act-next-round").addEventListener("click", () => {
+            startNewRound(true, true);
+          });
+        }
+
+        renderRescueBar();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      }
+
+      /* =========================================================
+         8. POINTER EVENTS FÜR NADEL-DRAGGING (MAUS & TOUCH)
+         ========================================================= */
+      let isDragging = false;
+
+      function angleFromPointerEvent(e) {
+        const rect = els.dialSvg.getBoundingClientRect();
+        const scaleX = 600 / rect.width;
+        const scaleY = 336 / rect.height;
+        const x = (e.clientX - rect.left) * scaleX;
+        const y = (e.clientY - rect.top) * scaleY;
+
+        const dx = x - CX;
+        const dy = CY - y; // nach oben positiv
+        let rad = Math.atan2(dy, dx);
+        let deg = 180 - (rad * 180) / Math.PI;
+        if (dy < 0) {
+          deg = dx < 0 ? 0 : 180;
+        }
+        return Math.max(0, Math.min(180, Math.round(deg * 2) / 2));
+      }
+
+      els.dialSvg.addEventListener("pointerdown", (e) => {
+        if (state.phase !== 2) return;
+        isDragging = true;
+        els.dialSvg.classList.add("dragging");
+        els.dialSvg.setPointerCapture(e.pointerId);
+        const angle = angleFromPointerEvent(e);
+        updateNeedleVisual(angle);
+        sound.playTick();
+      });
+
+      els.dialSvg.addEventListener("pointermove", (e) => {
+        if (!isDragging || state.phase !== 2) return;
+        const angle = angleFromPointerEvent(e);
+        if (Math.abs(angle - state.needleAngle) >= 1) {
+          sound.playTick();
+        }
+        updateNeedleVisual(angle);
+      });
+
+      function stopDragging() {
+        if (!isDragging) return;
+        isDragging = false;
+        els.dialSvg.classList.remove("dragging");
+      }
+
+      els.dialSvg.addEventListener("pointerup", stopDragging);
+      els.dialSvg.addEventListener("pointercancel", stopDragging);
+
+      /* =========================================================
+         9. SLIDER, FEINSTEUERUNG & TOPBAR-EVENTS
+         ========================================================= */
+      els.dialSlider.addEventListener("input", (e) => {
+        if (state.phase !== 2) return;
+        updateNeedleVisual(parseFloat(e.target.value));
+        sound.playTick();
+      });
+
+      document.querySelectorAll("[data-nudge]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.phase !== 2) return;
+          const delta = parseFloat(btn.dataset.nudge);
+          updateNeedleVisual(state.needleAngle + delta);
+          sound.playTick();
+        });
+      });
+
+      // Kategorie-Manager öffnen
+      els.btnCategories.addEventListener("click", () => {
+        openCategoryManager();
+      });
+
+      // Gegner-Tipp Toggle
+      els.toggleOpponent.addEventListener("click", () => {
+        state.opponentGuessEnabled = !state.opponentGuessEnabled;
+        els.toggleOpponent.classList.toggle("on", state.opponentGuessEnabled);
+        els.toggleOpponent.setAttribute("aria-pressed", String(state.opponentGuessEnabled));
+        if (state.phase === 3 && !state.opponentGuessEnabled) {
+          state.phase = 2;
+        }
+        renderUI();
+      });
+
+      // Zielpunkte +/-
+      document.getElementById("target-minus").addEventListener("click", () => {
+        state.targetScore = Math.max(5, state.targetScore - 1);
+        renderUI();
+      });
+      document.getElementById("target-plus").addEventListener("click", () => {
+        state.targetScore = Math.min(25, state.targetScore + 1);
+        renderUI();
+      });
+
+      // Teams hinzufügen / entfernen (2 bis 6 Teams)
+      document.getElementById("teams-plus").addEventListener("click", () => {
+        if (state.teams.length >= 6) {
+          showToast("Maximal 6 Teams möglich.");
+          return;
+        }
+        const preset = state.teamPresets[state.teams.length];
+        state.teams.push({ name: preset.name, score: 0, color: preset.color });
+        sound.playTick();
+        renderUI();
+        showToast(`${preset.name} hinzugefügt!`);
+      });
+
+      document.getElementById("teams-minus").addEventListener("click", () => {
+        if (state.teams.length <= 2) {
+          showToast("Mindestens 2 Teams erforderlich.");
+          return;
+        }
+        const removed = state.teams.pop();
+        if (state.activeTeam >= state.teams.length) {
+          state.activeTeam = 0;
+        }
+        sound.playTick();
+        renderUI();
+        showToast(`${removed.name} entfernt.`);
+      });
+
+      // Event-Delegation für dynamische Team-Karten (Namen, +/- Punkte, Aktiv setzen)
+      els.teamsContainer.addEventListener("input", (e) => {
+        const inp = e.target.closest("[data-team-name]");
+        if (!inp) return;
+        const idx = parseInt(inp.dataset.teamName, 10);
+        if (state.teams[idx]) {
+          state.teams[idx].name = inp.value.trim() || `Team ${idx + 1}`;
+          if (typeof mp !== "undefined" && mp.active) broadcastMpState();
+        }
+      });
+
+      els.teamsContainer.addEventListener("click", (e) => {
+        const adjBtn = e.target.closest("[data-adjust-team]");
+        if (adjBtn) {
+          const idx = parseInt(adjBtn.dataset.adjustTeam, 10);
+          const delta = parseInt(adjBtn.dataset.delta, 10);
+          if (state.teams[idx]) {
+            state.teams[idx].score = Math.max(0, state.teams[idx].score + delta);
+            renderUI();
+            if (delta > 0) checkWinner();
+          }
+          return;
+        }
+        const setActBtn = e.target.closest("[data-set-active]");
+        if (setActBtn) {
+          const idx = parseInt(setActBtn.dataset.setActive, 10);
+          if (state.teams[idx] && idx !== state.activeTeam) {
+            pushHistory("Team gewechselt");
+            state.activeTeam = idx;
+            if (typeof mp !== "undefined") mp.mediumPeerId = null;
+            sound.playTick();
+            renderUI();
+            showToast(`${state.teams[idx].name} ist jetzt am Zug!`);
+          }
+        }
+      });
+
+      // Neues Thema
+      document.getElementById("btn-new-topic").addEventListener("click", () => {
+        drawNextCard();
+        sound.playTick();
+      });
+
+      // Sound Mute/Unmute
+      els.btnSound.addEventListener("click", () => {
+        sound.muted = !sound.muted;
+        els.iconSoundOn.style.display = sound.muted ? "none" : "block";
+        els.iconSoundOff.style.display = sound.muted ? "block" : "none";
+        showToast(sound.muted ? "Sound stummgeschaltet" : "Sound aktiviert");
+      });
+
+      /* =========================================================
+         10. MODALS (EIGENES THEMA, KATEGORIEN-MANAGER, NEUES SPIEL, SIEGER)
+         ========================================================= */
+      function populateCategorySelect() {
+        els.selectCustomCategory.innerHTML = state.categories
+          .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
+          .join("");
+      }
+
+      document.getElementById("btn-custom-topic").addEventListener("click", () => {
+        populateCategorySelect();
+        els.inputLeftTerm.value = "";
+        els.inputRightTerm.value = "";
+        els.modalCustom.classList.add("open");
+        setTimeout(() => els.inputLeftTerm.focus(), 60);
+      });
+
+      document.getElementById("btn-custom-cancel").addEventListener("click", () => {
+        els.modalCustom.classList.remove("open");
+      });
+
+      function addCustomTopic(playImmediately) {
+        const left = els.inputLeftTerm.value.trim();
+        const right = els.inputRightTerm.value.trim();
+        const categoryId = els.selectCustomCategory.value || state.categories[0].id;
+        if (!left || !right) {
+          showToast("Bitte beide Begriffe eingeben!");
+          return;
+        }
+        const newCard = {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          left,
+          right,
+          categoryId
+        };
+        state.allCards.push(newCard);
+        // Kategorie automatisch aktivieren, falls sie aus war und sofort gespielt wird
+        if (playImmediately) {
+          const cat = state.categories.find((c) => c.id === categoryId);
+          if (cat) cat.enabled = true;
+        }
+        markDataChanged();
+        els.modalCustom.classList.remove("open");
+
+        if (playImmediately) {
+          state.playedIds.add(newCard.id);
+          state.currentCard = newCard;
+          renderCard();
+          showToast("Eigenes Thema aktiv!");
+        } else {
+          updateCategorySummaryBadges();
+          showToast("Zum Deck hinzugefügt!");
+        }
+      }
+
+      document.getElementById("btn-custom-add").addEventListener("click", () => addCustomTopic(false));
+      document.getElementById("btn-custom-play").addEventListener("click", () => addCustomTopic(true));
+
+      /* --- KATEGORIEN-MANAGER LOGIK --- */
+      let resetDefaultsArmed = false;
+      let resetDefaultsTimer = null;
+
+      function renderColorPicker() {
+        els.newCatColors.innerHTML = ACCENT_COLORS.map(
+          (hex) => `
+            <button type="button" class="color-swatch ${state.selectedNewCatColor === hex ? "selected" : ""}"
+              style="background:${hex};" data-swatch="${hex}" aria-label="Farbe ${hex}"></button>
+          `
+        ).join("");
+        els.newCatColors.querySelectorAll("[data-swatch]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedNewCatColor = btn.dataset.swatch;
+            renderColorPicker();
+          });
+        });
+      }
+
+      function openCategoryManager() {
+        resetDefaultsArmed = false;
+        els.btnResetDefaults.textContent = "Auf Datei-Stand zurücksetzen";
+        els.newCatBox.classList.remove("open");
+        renderColorPicker();
+        renderCategoryManagerList();
+        updateExportBanner();
+        els.modalCategories.classList.add("open");
+      }
+
+      function closeCategoryManager() {
+        els.modalCategories.classList.remove("open");
+        // Falls aktuelle Karte aus deaktivierter Kategorie stammt (in Phase 1) oder leer ist -> neu ziehen
+        if (state.phase === 1) {
+          const activeIds = new Set(state.categories.filter((c) => c.enabled).map((c) => c.id));
+          if (!state.currentCard || !activeIds.has(state.currentCard.categoryId)) {
+            drawNextCard();
+          }
+        }
+        renderCard();
+      }
+
+      document.getElementById("btn-cat-close-top").addEventListener("click", closeCategoryManager);
+      document.getElementById("btn-cat-done").addEventListener("click", closeCategoryManager);
+      els.btnExportJs.addEventListener("click", exportCategoriesJs);
+      els.btnExportBanner.addEventListener("click", exportCategoriesJs);
+
+      els.catSearchInput.addEventListener("input", (e) => {
+        state.catSearchQuery = e.target.value.trim().toLowerCase();
+        renderCategoryManagerList();
+      });
+
+      document.getElementById("btn-cats-all-on").addEventListener("click", () => {
+        state.categories.forEach((c) => (c.enabled = true));
+        markDataChanged();
+        renderCategoryManagerList();
+        updateCategorySummaryBadges();
+      });
+
+      document.getElementById("btn-cats-all-off").addEventListener("click", () => {
+        state.categories.forEach((c) => (c.enabled = false));
+        markDataChanged();
+        renderCategoryManagerList();
+        updateCategorySummaryBadges();
+      });
+
+
+
+      document.getElementById("btn-toggle-new-cat").addEventListener("click", () => {
+        els.newCatBox.classList.toggle("open");
+        if (els.newCatBox.classList.contains("open")) {
+          els.inputNewCatName.value = "";
+          els.inputNewCatLeft.value = "";
+          els.inputNewCatRight.value = "";
+          setTimeout(() => els.inputNewCatName.focus(), 50);
+        }
+      });
+
+      document.getElementById("btn-cancel-new-cat").addEventListener("click", () => {
+        els.newCatBox.classList.remove("open");
+      });
+
+      document.getElementById("btn-create-new-cat").addEventListener("click", () => {
+        const name = els.inputNewCatName.value.trim();
+        if (!name) {
+          showToast("Bitte einen Kategorienamen eingeben!");
+          return;
+        }
+        const newCatId = "cat_" + Date.now();
+        state.categories.push({
+          id: newCatId,
+          name,
+          color: state.selectedNewCatColor,
+          enabled: true,
+          isDefault: false
+        });
+
+        const left = els.inputNewCatLeft.value.trim();
+        const right = els.inputNewCatRight.value.trim();
+        if (left && right) {
+          state.allCards.push({
+            id: Date.now() + 1,
+            left,
+            right,
+            categoryId: newCatId
+          });
+        }
+
+        state.expandedCatIds.add(newCatId);
+        markDataChanged();
+        els.newCatBox.classList.remove("open");
+        renderCategoryManagerList();
+        updateCategorySummaryBadges();
+        showToast(`Kategorie „${name}“ erstellt!`);
+      });
+
+      els.btnResetDefaults.addEventListener("click", () => {
+        if (!resetDefaultsArmed) {
+          resetDefaultsArmed = true;
+          els.btnResetDefaults.textContent = "Wirklich zurücksetzen?";
+          clearTimeout(resetDefaultsTimer);
+          resetDefaultsTimer = setTimeout(() => {
+            resetDefaultsArmed = false;
+            els.btnResetDefaults.textContent = "Auf Datei-Stand zurücksetzen";
+          }, 3500);
+          return;
+        }
+        resetDefaultsArmed = false;
+        els.btnResetDefaults.textContent = "Auf Datei-Stand zurücksetzen";
+        state.categories = getDefaultCategories();
+        state.allCards = getDefaultCards();
+        state.playedIds.clear();
+        state.expandedCatIds.clear();
+        state.hasUnsavedExportChanges = false;
+        localStorage.removeItem(STORAGE_KEY);
+        renderCategoryManagerList();
+        drawNextCard();
+        showToast("Stand aus categories.js wiederhergestellt!");
+      });
+
+      els.btnResetDefaults.addEventListener("click", () => {
+        if (!resetDefaultsArmed) {
+          resetDefaultsArmed = true;
+          els.btnResetDefaults.textContent = "Wirklich zurücksetzen?";
+          clearTimeout(resetDefaultsTimer);
+          resetDefaultsTimer = setTimeout(() => {
+            resetDefaultsArmed = false;
+            els.btnResetDefaults.textContent = "Auf Standard zurücksetzen";
+          }, 3500);
+          return;
+        }
+        resetDefaultsArmed = false;
+        els.btnResetDefaults.textContent = "Auf Standard zurücksetzen";
+        state.categories = getDefaultCategories();
+        state.allCards = getDefaultCards();
+        state.playedIds.clear();
+        state.expandedCatIds.clear();
+        saveToStorage();
+        renderCategoryManagerList();
+        drawNextCard();
+        showToast("Standard-Kategorien wiederhergestellt!");
+      });
+
+      function renderCategoryManagerList() {
+        const prevScrollTop = els.catList.scrollTop;
+        updateCategorySummaryBadges();
+        const q = state.catSearchQuery;
+
+        const html = state.categories
+          .map((cat) => {
+            const catCards = state.allCards.filter((c) => c.categoryId === cat.id);
+            const matchingCards = q
+              ? catCards.filter((c) => c.left.toLowerCase().includes(q) || c.right.toLowerCase().includes(q))
+              : catCards;
+            const catNameMatches = q && cat.name.toLowerCase().includes(q);
+
+            if (q && !catNameMatches && matchingCards.length === 0) {
+              return "";
+            }
+
+            const isExpanded = state.expandedCatIds.has(cat.id) || (q && matchingCards.length > 0);
+            const pairsHtml = matchingCards.length
+              ? matchingCards
+                  .map(
+                    (card) => `
+                    <div class="pair-row">
+                      <div class="pair-text">${escapeHtml(card.left)}<span>↔</span>${escapeHtml(card.right)}</div>
+                      <button type="button" class="pair-delete-btn" data-delete-pair="${card.id}" title="Paar löschen" aria-label="Begriffspaar löschen">🗑</button>
+                    </div>
+                  `
+                  )
+                  .join("")
+              : `<div style="font-size:0.85rem; color:var(--text-muted); padding:4px 2px;">Noch keine Begriffspaare in dieser Kategorie.</div>`;
+
+            return `
+              <div class="cat-item ${cat.enabled ? "" : "disabled-cat"} ${isExpanded ? "expanded" : ""}" data-cat-item="${cat.id}">
+                <div class="cat-item-header">
+                  <div class="cat-item-left">
+                    <span class="cat-color-dot" style="background:${cat.color}; color:${cat.color};"></span>
+                    <span class="cat-item-name">${escapeHtml(cat.name)}</span>
+                    <span class="cat-item-count">${catCards.length} Paare</span>
+                  </div>
+                  <div class="cat-item-actions">
+                    <button type="button" class="btn btn-sm" data-expand-cat="${cat.id}">${isExpanded ? "Ausblenden ▲" : "Anzeigen ▼"}</button>
+                    ${
+                      !cat.isDefault
+                        ? `<button type="button" class="btn btn-danger btn-sm" data-delete-cat="${cat.id}" title="Kategorie löschen">Löschen</button>`
+                        : ""
+                    }
+                    <button type="button" class="toggle-switch ${cat.enabled ? "on" : ""}" data-toggle-cat="${cat.id}" aria-pressed="${cat.enabled}" aria-label="${escapeHtml(cat.name)} umschalten"></button>
+                  </div>
+                </div>
+                <div class="cat-pairs-body">
+                  <div class="cat-inline-add">
+                    <input type="text" placeholder="Linker Begriff..." maxlength="50" data-inline-left="${cat.id}" />
+                    <input type="text" placeholder="Rechter Begriff..." maxlength="50" data-inline-right="${cat.id}" />
+                    <button type="button" class="btn btn-primary btn-sm" data-inline-add="${cat.id}">+ Hinzufügen</button>
+                  </div>
+                  ${pairsHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        els.catList.innerHTML =
+          html || `<div style="text-align:center; color:var(--text-muted); padding:24px;">Keine passenden Kategorien oder Begriffe gefunden.</div>`;
+        els.catList.scrollTop = prevScrollTop;
+      }
+
+      // Event-Delegation für Kategorien-Liste
+      els.catList.addEventListener("click", (e) => {
+        const toggleBtn = e.target.closest("[data-toggle-cat]");
+        if (toggleBtn) {
+          const id = toggleBtn.dataset.toggleCat;
+          const cat = state.categories.find((c) => c.id === id);
+          if (cat) {
+            cat.enabled = !cat.enabled;
+            markDataChanged();
+            renderCategoryManagerList();
+            updateCategorySummaryBadges();
+            sound.playTick();
+          }
+          return;
+        }
+
+        const expandBtn = e.target.closest("[data-expand-cat]");
+        if (expandBtn) {
+          const id = expandBtn.dataset.expandCat;
+          if (state.expandedCatIds.has(id)) state.expandedCatIds.delete(id);
+          else state.expandedCatIds.add(id);
+          renderCategoryManagerList();
+          return;
+        }
+
+        const deletePairBtn = e.target.closest("[data-delete-pair]");
+        if (deletePairBtn) {
+          const pairId = Number(deletePairBtn.dataset.deletePair);
+          state.allCards = state.allCards.filter((c) => c.id !== pairId);
+          markDataChanged();
+          renderCategoryManagerList();
+          updateCategorySummaryBadges();
+          return;
+        }
+
+        const inlineAddBtn = e.target.closest("[data-inline-add]");
+        if (inlineAddBtn) {
+          const catId = inlineAddBtn.dataset.inlineAdd;
+          const leftInput = els.catList.querySelector(`[data-inline-left="${catId}"]`);
+          const rightInput = els.catList.querySelector(`[data-inline-right="${catId}"]`);
+          const left = leftInput ? leftInput.value.trim() : "";
+          const right = rightInput ? rightInput.value.trim() : "";
+          if (!left || !right) {
+            showToast("Bitte beide Begriffe eingeben!");
+            return;
+          }
+          state.allCards.push({
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            left,
+            right,
+            categoryId: catId
+          });
+          markDataChanged();
+          renderCategoryManagerList();
+          updateCategorySummaryBadges();
+          showToast("Begriffspaar hinzugefügt!");
+          return;
+        }
+
+        const deleteCatBtn = e.target.closest("[data-delete-cat]");
+        if (deleteCatBtn) {
+          const catId = deleteCatBtn.dataset.deleteCat;
+          if (deleteCatBtn.dataset.armed !== "true") {
+            deleteCatBtn.dataset.armed = "true";
+            deleteCatBtn.textContent = "Sicher?";
+            setTimeout(() => {
+              if (deleteCatBtn) {
+                deleteCatBtn.dataset.armed = "false";
+                deleteCatBtn.textContent = "Löschen";
+              }
+            }, 3000);
+            return;
+          }
+          state.categories = state.categories.filter((c) => c.id !== catId);
+          state.allCards = state.allCards.filter((c) => c.categoryId !== catId);
+          state.expandedCatIds.delete(catId);
+          markDataChanged();
+          renderCategoryManagerList();
+          updateCategorySummaryBadges();
+          showToast("Kategorie gelöscht!");
+        }
+      });
+
+      // Neues Spiel Modal
+      document.getElementById("btn-new-game").addEventListener("click", () => {
+        els.modalConfirmReset.classList.add("open");
+      });
+      document.getElementById("btn-reset-cancel").addEventListener("click", () => {
+        els.modalConfirmReset.classList.remove("open");
+      });
+      document.getElementById("btn-reset-confirm").addEventListener("click", () => {
+        els.modalConfirmReset.classList.remove("open");
+        resetFullGame();
+      });
+
+      function resetFullGame() {
+        stopConfetti();
+        els.modalWinner.classList.remove("open");
+        state.teams.forEach((t) => (t.score = 0));
+        state.activeTeam = 0;
+        state.historyStack = [];
+        startNewRound(false, false);
+        showToast("Neues Spiel gestartet!");
+      }
+
+      /* =========================================================
+         11. SIEGER-MODAL & CANVAS-KONFETTI-ANIMATION
+         ========================================================= */
+      let confettiFrame = null;
+      let confettiParticles = [];
+
+      function showWinnerModal() {
+        const sorted = [...state.teams].sort((a, b) => b.score - a.score);
+        const topScore = sorted[0].score;
+        const winners = sorted.filter((t) => t.score === topScore);
+
+        els.finalScoresList.innerHTML = sorted
+          .map(
+            (t, i) => `
+            <div class="final-score-box" style="min-width:120px; border-color:${t.color}66;">
+              <div class="fs-name" style="color:${t.color};">${i === 0 ? "🥇 " : ""}${escapeHtml(t.name)}</div>
+              <div class="fs-pts">${t.score}</div>
+            </div>
+          `
+          )
+          .join("");
+
+        if (winners.length === 1) {
+          els.winnerSubtitle.textContent = "Herzlichen Glückwunsch!";
+          els.winnerTitle.textContent = `${winners[0].name} gewinnt!`;
+        } else {
+          els.winnerSubtitle.textContent = "Unentschieden!";
+          els.winnerTitle.textContent = winners.map((w) => w.name).join(" & ");
+        }
+
+        els.modalWinner.classList.add("open");
+        sound.playFanfare();
+        startConfetti();
+      }
+
+      document.getElementById("btn-winner-new-game").addEventListener("click", resetFullGame);
+
+      function startConfetti() {
+        const canvas = els.confettiCanvas;
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ["#f59e0b", "#06b6d4", "#6366f1", "#f43f5e", "#10b981", "#fef08a"];
+        confettiParticles = Array.from({ length: 140 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * -canvas.height,
+          w: 7 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.16,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+
+        function loop() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiParticles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vrot;
+            if (p.y > canvas.height + 20) {
+              p.y = -20;
+              p.x = Math.random() * canvas.width;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          confettiFrame = requestAnimationFrame(loop);
+        }
+        loop();
+      }
+
+      function stopConfetti() {
+        if (confettiFrame) {
+          cancelAnimationFrame(confettiFrame);
+          confettiFrame = null;
+        }
+        const ctx = els.confettiCanvas.getContext("2d");
+        ctx.clearRect(0, 0, els.confettiCanvas.width, els.confettiCanvas.height);
+      }
+
+      /* =========================================================
+         12. TOAST & INITIALISIERUNG
+         ========================================================= */
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+      }
+
+      /* =========================================================
+         13. ONLINE-MEHRSPIELERMODUS (PEERJS + QR-CODE)
+         ========================================================= */
+      const urlParams = new URLSearchParams(window.location.search);
+      const joinCodeParam = (urlParams.get("join") || "").trim().toUpperCase();
+
+      const mp = {
+        active: false,
+        roomCode: "",
+        peer: null,
+        connections: new Map(), // peerId -> { conn, name, teamIdx }
+        mediumPeerId: null,
+        opponentVotes: {} // peerId -> 'left' | 'right'
+      };
+
+      function generateRoomCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let code = "";
+        for (let i = 0; i < 4; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return code;
+      }
+
+      function getJoinUrl(code) {
+        const base = window.location.href.split("?")[0].split("#")[0];
+        return `${base}?join=${encodeURIComponent(code)}`;
+      }
+
+      function getPublicStateForClients() {
+        const playersList = [];
+        mp.connections.forEach((info, pid) => {
+          playersList.push({
+            peerId: pid,
+            name: info.name,
+            teamIdx: info.teamIdx
+          });
+        });
+
+        const votesByTeam = {};
+        state.teams.forEach((_, i) => (votesByTeam[i] = { left: 0, right: 0 }));
+        Object.entries(mp.opponentVotes).forEach(([pid, side]) => {
+          const p = mp.connections.get(pid);
+          if (p && votesByTeam[p.teamIdx]) {
+            if (side === "left") votesByTeam[p.teamIdx].left++;
+            else if (side === "right") votesByTeam[p.teamIdx].right++;
+          }
+        });
+
+        const medInfo = mp.mediumPeerId ? mp.connections.get(mp.mediumPeerId) : null;
+
+        return {
+          type: "STATE",
+          phase: state.phase,
+          teams: state.teams,
+          activeTeam: state.activeTeam,
+          targetScore: state.targetScore,
+          opponentGuessEnabled: state.opponentGuessEnabled,
+          currentCard: state.currentCard,
+          needleAngle: state.needleAngle,
+          opponentGuesses: state.opponentGuesses,
+          lastRoundResult: state.lastRoundResult,
+          mediumPeerId: mp.mediumPeerId,
+          mediumName: medInfo ? medInfo.name : null,
+          players: playersList,
+          votesByTeam
+        };
+      }
+
+      function broadcastMpState() {
+        if (!mp.active) return;
+        const payload = getPublicStateForClients();
+        mp.connections.forEach((info) => {
+          try {
+            if (info.conn && info.conn.open) {
+              info.conn.send(payload);
+            }
+          } catch (e) {}
+        });
+        updateMpHostUI();
+      }
+
+      function sendSecretTargetToMedium() {
+        if (!mp.active || !mp.mediumPeerId) return;
+        const med = mp.connections.get(mp.mediumPeerId);
+        if (med && med.conn && med.conn.open) {
+          try {
+            med.conn.send({
+              type: "SECRET_TARGET",
+              targetAngle: state.targetAngle
+            });
+          } catch (e) {}
+        }
+      }
+
+      function updateMpHostUI() {
+        const countEl = document.getElementById("mp-topbar-count");
+        const stageBar = document.getElementById("mp-stage-bar");
+        const count = mp.connections.size;
+
+        if (!mp.active) {
+          countEl.style.display = "none";
+          stageBar.style.display = "none";
+          return;
+        }
+
+        countEl.style.display = "inline-flex";
+        countEl.textContent = String(count);
+
+        // Dynamische Lobby-Listen für alle 2–6 Teams aktualisieren
+        const mpListEl = document.getElementById("mp-teams-list");
+        if (mpListEl) {
+          mpListEl.innerHTML = state.teams
+            .map((t, idx) => {
+              const members = [];
+              mp.connections.forEach((info, pid) => {
+                if (info.teamIdx === idx) members.push({ peerId: pid, ...info });
+              });
+              const chips = members.length
+                ? members
+                    .map(
+                      (p) =>
+                        `<span class="player-chip ${p.peerId === mp.mediumPeerId ? "is-medium" : ""}">${
+                          p.peerId === mp.mediumPeerId ? "👁 " : ""
+                        }${escapeHtml(p.name)}</span>`
+                    )
+                    .join("")
+                : '<span style="font-size:0.8rem; color:var(--text-muted);">Noch niemand beigetreten</span>';
+              return `
+                <div class="mp-team-box" style="border-color:${t.color}55;">
+                  <div style="font-size:0.84rem; font-weight:800; color:${t.color};">${escapeHtml(t.name)} (${members.length})</div>
+                  <div class="player-chips">${chips}</div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        // Stage-Statusleiste
+        stageBar.style.display = "flex";
+        const medInfo = mp.mediumPeerId ? mp.connections.get(mp.mediumPeerId) : null;
+        let leftV = 0, rightV = 0;
+        Object.values(mp.opponentVotes).forEach((v) => {
+          if (v === "left") leftV++;
+          else if (v === "right") rightV++;
+        });
+
+        let statusText = `📱 Raum <strong>${mp.roomCode}</strong> · ${count} Spieler verbunden`;
+        if (state.phase === 1) {
+          statusText = medInfo
+            ? `👁 Medium <strong>${escapeHtml(medInfo.name)}</strong> sieht das Ziel geheim auf dem Handy!`
+            : `📱 Warte darauf, dass jemand aus <strong>${escapeHtml(state.teams[state.activeTeam].name)}</strong> am Handy „Medium“ wählt (oder am Beamer starten).`;
+        } else if (state.phase === 2) {
+          statusText = `🎯 <strong>${escapeHtml(state.teams[state.activeTeam].name)}</strong> kann die Nadel jetzt am Beamer oder per Handy bewegen.`;
+        } else if (state.phase === 3) {
+          statusText = `🗳 Handy-Abstimmung Gegner-Tipp: <strong>⬅ Links: ${leftV}</strong> · <strong>Rechts ➡: ${rightV}</strong>`;
+        } else if (state.phase === 4) {
+          statusText = `✨ Ergebnis wurde an alle ${count} Handys gesendet!`;
+        }
+
+        stageBar.innerHTML = `
+          <div>${statusText}</div>
+          <span class="mp-status-pill">Code: ${mp.roomCode}</span>
+        `;
+      }
+
+      function startMultiplayerHost() {
+        if (typeof Peer === "undefined") {
+          showToast("PeerJS konnte nicht geladen werden (Internetverbindung nötig).");
+          return;
+        }
+        if (mp.active) return;
+
+        mp.roomCode = generateRoomCode();
+        const peerId = `wl-jk-${mp.roomCode}`;
+        const statusEl = document.getElementById("mp-conn-status");
+
+        document.getElementById("mp-lobby-inactive").style.display = "none";
+        document.getElementById("mp-lobby-active").style.display = "flex";
+        document.getElementById("mp-room-code").textContent = mp.roomCode;
+        statusEl.textContent = "⏳ Erstelle Online-Raum...";
+
+        // QR-Code rendern
+        const qrBox = document.getElementById("mp-qr-box");
+        qrBox.innerHTML = "";
+        const joinUrl = getJoinUrl(mp.roomCode);
+        if (typeof QRCode !== "undefined") {
+          new QRCode(qrBox, {
+            text: joinUrl,
+            width: 196,
+            height: 196,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          qrBox.innerHTML = `<div style="color:#0f172a; font-size:0.78rem; word-break:break-all; text-align:center;">${escapeHtml(joinUrl)}</div>`;
+        }
+
+        mp.peer = new Peer(peerId);
+        mp.peer.on("open", () => {
+          mp.active = true;
+          statusEl.textContent = "✅ Raum ist online! Einfach QR-Code scannen.";
+          updateMpHostUI();
+          showToast(`Mehrspieler-Raum ${mp.roomCode} geöffnet!`);
+        });
+
+        mp.peer.on("connection", (conn) => {
+          conn.on("data", (msg) => {
+            if (!msg || typeof msg !== "object") return;
+            if (msg.type === "JOIN") {
+              const name = String(msg.name || "Spieler").trim().slice(0, 18) || "Spieler";
+              const teamIdx = Math.max(0, Math.min(state.teams.length - 1, parseInt(msg.teamIdx, 10) || 0));
+              mp.connections.set(conn.peer, { conn, name, teamIdx });
+              sound.playTick();
+              showToast(`${name} ist ${state.teams[teamIdx].name} beigetreten!`);
+              broadcastMpState();
+            } else if (msg.type === "CLAIM_MEDIUM") {
+              const player = mp.connections.get(conn.peer);
+              if (player && player.teamIdx === state.activeTeam && state.phase === 1) {
+                mp.mediumPeerId = conn.peer;
+                state.mediumPeeked = true;
+                sound.playTick();
+                sendSecretTargetToMedium();
+                broadcastMpState();
+              }
+            } else if (msg.type === "MEDIUM_READY") {
+              if (conn.peer === mp.mediumPeerId && state.phase === 1) {
+                setShutter(false, false);
+                state.phase = 2;
+                sound.playShutter(false);
+                renderUI();
+                broadcastMpState();
+              }
+            } else if (msg.type === "SET_NEEDLE") {
+              const player = mp.connections.get(conn.peer);
+              if (player && player.teamIdx === state.activeTeam && conn.peer !== mp.mediumPeerId && state.phase === 2) {
+                const ang = Number(msg.angle);
+                if (!Number.isNaN(ang)) {
+                  updateNeedleVisual(ang);
+                  broadcastMpState();
+                }
+              }
+            } else if (msg.type === "LOCK_NEEDLE") {
+              const player = mp.connections.get(conn.peer);
+              if (player && player.teamIdx === state.activeTeam && conn.peer !== mp.mediumPeerId && state.phase === 2) {
+                if (state.opponentGuessEnabled) {
+                  state.phase = 3;
+                  mp.opponentVotes = {};
+                  renderUI();
+                  broadcastMpState();
+                } else {
+                  evaluateRound();
+                }
+              }
+            } else if (msg.type === "VOTE_OPPONENT") {
+              const player = mp.connections.get(conn.peer);
+              if (player && player.teamIdx !== state.activeTeam && state.phase === 3) {
+                if (msg.side === "left" || msg.side === "right") {
+                  mp.opponentVotes[conn.peer] = msg.side;
+                  let l = 0, r = 0;
+                  Object.entries(mp.opponentVotes).forEach(([pid, v]) => {
+                    const p = mp.connections.get(pid);
+                    if (p && p.teamIdx === player.teamIdx) {
+                      if (v === "left") l++;
+                      else if (v === "right") r++;
+                    }
+                  });
+                  state.opponentGuesses[player.teamIdx] = l >= r ? "left" : "right";
+                  sound.playTick();
+                  renderUI();
+                  broadcastMpState();
+                }
+              }
+            }
+          });
+
+          conn.on("close", () => {
+            mp.connections.delete(conn.peer);
+            delete mp.opponentVotes[conn.peer];
+            if (mp.mediumPeerId === conn.peer) mp.mediumPeerId = null;
+            broadcastMpState();
+          });
+        });
+
+        mp.peer.on("error", (err) => {
+          statusEl.textContent = "⚠️ Verbindungsfehler: " + (err.type || "Unbekannt");
+        });
+      }
+
+      function stopMultiplayerHost() {
+        mp.connections.forEach((info) => {
+          try { info.conn.close(); } catch (e) {}
+        });
+        mp.connections.clear();
+        mp.mediumPeerId = null;
+        mp.opponentVotes = {};
+        if (mp.peer) {
+          try { mp.peer.destroy(); } catch (e) {}
+          mp.peer = null;
+        }
+        mp.active = false;
+        document.getElementById("mp-lobby-active").style.display = "none";
+        document.getElementById("mp-lobby-inactive").style.display = "flex";
+        updateMpHostUI();
+        showToast("Mehrspieler-Raum geschlossen.");
+      }
+
+      // Hook bestehende Funktionen für automatischen Sync
+      const _origRenderUI = renderUI;
+      renderUI = function () {
+        _origRenderUI();
+        if (mp.active) broadcastMpState();
+      };
+
+      const _origStartNewRound = startNewRound;
+      startNewRound = function (switchTeam = false) {
+        mp.mediumPeerId = null;
+        mp.opponentVotes = {};
+        _origStartNewRound(switchTeam);
+        if (mp.active) broadcastMpState();
+      };
+
+      // Host-Lobby Events
+      const modalMp = document.getElementById("modal-multiplayer");
+      document.getElementById("btn-multiplayer").addEventListener("click", () => {
+        modalMp.classList.add("open");
+        updateMpHostUI();
+      });
+      document.getElementById("btn-mp-close").addEventListener("click", () => modalMp.classList.remove("open"));
+      document.getElementById("btn-mp-done").addEventListener("click", () => modalMp.classList.remove("open"));
+      document.getElementById("btn-mp-start").addEventListener("click", startMultiplayerHost);
+      document.getElementById("btn-mp-stop").addEventListener("click", stopMultiplayerHost);
+      document.getElementById("btn-mp-copy-link").addEventListener("click", () => {
+        const url = getJoinUrl(mp.roomCode);
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(url).then(() => showToast("Beitritts-Link kopiert!"));
+        } else {
+          showToast(url);
+        }
+      });
+
+      /* --- SMARTPHONE CLIENT ENGINE (?join=CODE) --- */
+      function initClientMode(roomCode) {
+        document.querySelector(".app-shell").style.display = "none";
+        const clientApp = document.getElementById("client-app");
+        clientApp.style.display = "flex";
+
+        const cState = {
+          connected: false,
+          joined: false,
+          myPeerId: "",
+          myName: localStorage.getItem("wl_player_name") || "",
+          myTeamIdx: 0,
+          conn: null,
+          hostState: null,
+          secretTargetAngle: null,
+          myVote: null
+        };
+
+        function buildMiniDialSvg(targetAngle, needleAngle, showTarget) {
+          const cx = 150, cy = 150, r = 124;
+          const pt = (deg) => {
+            const rad = ((180 - deg) * Math.PI) / 180;
+            return { x: cx + r * Math.cos(rad), y: cy - r * Math.sin(rad) };
+          };
+          const wedge = (s, e) => {
+            const cs = Math.max(0, Math.min(180, s));
+            const ce = Math.max(0, Math.min(180, e));
+            if (ce <= cs) return "";
+            const p1 = pt(cs), p2 = pt(ce);
+            return `M ${cx} ${cy} L ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r} ${r} 0 0 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} Z`;
+          };
+
+          const zones = showTarget && targetAngle !== null
+            ? `
+              <path d="${wedge(targetAngle - 20.5, targetAngle - 12.5)}" fill="#06b6d4" />
+              <path d="${wedge(targetAngle - 12.5, targetAngle - 4.5)}" fill="#f97316" />
+              <path d="${wedge(targetAngle - 4.5, targetAngle + 4.5)}" fill="#f59e0b" />
+              <path d="${wedge(targetAngle + 4.5, targetAngle + 12.5)}" fill="#f97316" />
+              <path d="${wedge(targetAngle + 12.5, targetAngle + 20.5)}" fill="#06b6d4" />
+            `
+            : "";
+
+          const needleRot = (needleAngle ?? 90) - 90;
+          return `
+            <svg viewBox="0 0 300 170" style="width:100%; max-width:340px; margin:0 auto; display:block;">
+              <path d="M 26 150 A 124 124 0 0 1 274 150 Z" fill="#0f172a" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+              ${zones}
+              <g transform="rotate(${needleRot} 150 150)">
+                <line x1="150" y1="150" x2="150" y2="28" stroke="#f43f5e" stroke-width="5" stroke-linecap="round" />
+                <circle cx="150" cy="28" r="4.5" fill="#fff" stroke="#f43f5e" stroke-width="2" />
+              </g>
+              <circle cx="150" cy="150" r="12" fill="#0f172a" stroke="#fff" stroke-width="2" />
+              <circle cx="150" cy="150" r="5" fill="#f43f5e" />
+            </svg>
+          `;
+        }
+
+        function renderClient() {
+          if (!cState.connected) {
+            clientApp.innerHTML = `
+              <div class="client-card glass" style="text-align:center; margin-top:20vh;">
+                <div style="font-size:2.2rem;">📡</div>
+                <div class="modal-title">Verbinde mit Raum ${escapeHtml(roomCode)}...</div>
+                <div style="color:var(--text-muted); font-size:0.9rem;">Bitte kurz warten. Stelle sicher, dass der Raum am Beamer geöffnet ist.</div>
+              </div>
+            `;
+            return;
+          }
+
+          const hs = cState.hostState;
+          const teamsList = hs ? hs.teams : [
+            { name: "Team Alpha", color: "#06b6d4", score: 0 },
+            { name: "Team Omega", color: "#f59e0b", score: 0 }
+          ];
+
+          if (!cState.joined) {
+            const teamButtonsHtml = teamsList
+              .map((t, idx) => {
+                const sel = cState.myTeamIdx === idx;
+                const style = sel
+                  ? `border-color:${t.color}; background:${t.color}38; box-shadow:0 0 18px ${t.color}55;`
+                  : "";
+                return `<button data-pick-team="${idx}" type="button" class="client-team-btn" style="${style}">${escapeHtml(t.name)}</button>`;
+              })
+              .join("");
+
+            clientApp.innerHTML = `
+              <div class="client-card glass" style="margin-top:4vh;">
+                <div style="text-align:center;">
+                  <div class="brand-title" style="font-size:1.6rem;">WAVELENGTH</div>
+                  <div style="font-size:0.85rem; color:var(--text-muted); font-weight:700;">Raum ${escapeHtml(roomCode)}</div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="client-name-input">Dein Name</label>
+                  <input id="client-name-input" class="form-input" type="text" placeholder="z. B. Jonas" maxlength="18" value="${escapeHtml(cState.myName)}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Wähle dein Team</label>
+                  <div class="client-team-grid">${teamButtonsHtml}</div>
+                </div>
+                <button id="btn-client-join" class="btn btn-gold btn-lg" type="button" style="width:100%;">🚀 Beitreten</button>
+              </div>
+            `;
+
+            document.getElementById("client-name-input").addEventListener("input", (e) => {
+              cState.myName = e.target.value;
+            });
+            clientApp.querySelectorAll("[data-pick-team]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                cState.myTeamIdx = parseInt(btn.dataset.pickTeam, 10);
+                renderClient();
+              });
+            });
+            document.getElementById("btn-client-join").addEventListener("click", () => {
+              const name = cState.myName.trim();
+              if (!name) {
+                showToast("Bitte deinen Namen eingeben!");
+                return;
+              }
+              localStorage.setItem("wl_player_name", name);
+              cState.joined = true;
+              cState.conn.send({ type: "JOIN", name, teamIdx: cState.myTeamIdx });
+              renderClient();
+            });
+            return;
+          }
+
+          if (!hs) return;
+
+          const isMyTurn = hs.activeTeam === cState.myTeamIdx;
+          const isMedium = hs.mediumPeerId === cState.myPeerId;
+          const cardLeft = hs.currentCard ? hs.currentCard.left : "—";
+          const cardRight = hs.currentCard ? hs.currentCard.right : "—";
+
+          let bodyHtml = "";
+
+          if (hs.phase === 1) {
+            if (isMedium) {
+              bodyHtml = `
+                <div style="text-align:center; font-weight:800; color:#fcd34d;">👁 DU BIST DAS MEDIUM (GEHEIM!)</div>
+                ${buildMiniDialSvg(cState.secretTargetAngle, 90, true)}
+                <div style="font-size:0.88rem; color:#cbd5e1; text-align:center;">
+                  Merke dir die Position, nenne deinem Team deinen Hinweis und tippe dann auf „Raten starten“.
+                </div>
+                <button id="btn-c-med-ready" class="btn btn-emerald btn-lg" type="button" style="width:100%;">✅ Hinweis gegeben → Raten starten</button>
+              `;
+            } else if (isMyTurn) {
+              if (!hs.mediumPeerId) {
+                bodyHtml = `
+                  <div style="text-align:center; font-weight:700; color:#e0f2fe;">Euer Team ist dran! Wer ist diese Runde das Medium?</div>
+                  <button id="btn-c-claim-med" class="btn btn-gold btn-lg" type="button" style="width:100%;">👁 Ich bin das Medium!</button>
+                `;
+              } else {
+                bodyHtml = `
+                  <div style="text-align:center; padding:18px 0;">
+                    <div style="font-size:2rem; margin-bottom:6px;">🤫</div>
+                    <div style="font-weight:800;">${escapeHtml(hs.mediumName || "Euer Medium")} schaut gerade das Ziel an...</div>
+                    <div style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">Gleich geht's los mit Raten!</div>
+                  </div>
+                `;
+              }
+            } else {
+              bodyHtml = `
+                <div style="text-align:center; padding:18px 0;">
+                  <div style="font-size:2rem; margin-bottom:6px;">⏳</div>
+                  <div style="font-weight:800;">${escapeHtml(hs.teams[hs.activeTeam].name)} bereitet sich vor...</div>
+                </div>
+              `;
+            }
+          } else if (hs.phase === 2) {
+            if (isMedium) {
+              bodyHtml = `
+                <div style="text-align:center; padding:14px 0;">
+                  <div style="font-size:2rem; margin-bottom:6px;">🤐</div>
+                  <div style="font-weight:800; color:#fcd34d;">Dein Team rät gerade!</div>
+                  <div style="font-size:0.86rem; color:var(--text-muted); margin-top:4px;">Pokerface bewahren und nichts mehr verraten.</div>
+                </div>
+              `;
+            } else if (isMyTurn) {
+              bodyHtml = `
+                <div style="text-align:center; font-weight:800; color:#67e8f9;">🎯 Nadel für euer Team steuern</div>
+                ${buildMiniDialSvg(null, hs.needleAngle, false)}
+                <input id="client-needle-slider" class="dial-slider" type="range" min="0" max="180" step="0.5" value="${hs.needleAngle}" style="width:100%;" />
+                <button id="btn-c-lock" class="btn btn-primary btn-lg" type="button" style="width:100%;">✔ Position einloggen</button>
+              `;
+            } else {
+              bodyHtml = `
+                <div style="text-align:center; padding:14px 0;">
+                  <div style="font-weight:800;">${escapeHtml(hs.teams[hs.activeTeam].name)} diskutiert...</div>
+                  ${buildMiniDialSvg(null, hs.needleAngle, false)}
+                </div>
+              `;
+            }
+          } else if (hs.phase === 3) {
+            if (!isMyTurn) {
+              bodyHtml = `
+                <div style="text-align:center; font-weight:800; color:#fcd34d;">🗳 Gegner-Tipp (+1 Bonuspunkt)</div>
+                <div style="font-size:0.88rem; color:#cbd5e1; text-align:center;">Liegt die Zielmitte links oder rechts von der Nadel?</div>
+                <div class="client-team-grid">
+                  <button id="btn-c-vote-left" type="button" class="btn guess-btn ${cState.myVote === "left" ? "selected" : ""}" style="min-width:0;">⬅ Links (${(hs.votesByTeam && hs.votesByTeam[cState.myTeamIdx] ? hs.votesByTeam[cState.myTeamIdx].left : 0)})</button>
+                  <button id="btn-c-vote-right" type="button" class="btn guess-btn ${cState.myVote === "right" ? "selected" : ""}" style="min-width:0;">Rechts ➡ (${(hs.votesByTeam && hs.votesByTeam[cState.myTeamIdx] ? hs.votesByTeam[cState.myTeamIdx].right : 0)})</button>
+                </div>
+              `;
+            } else {
+              bodyHtml = `
+                <div style="text-align:center; padding:18px 0;">
+                  <div style="font-size:2rem; margin-bottom:6px;">🤞</div>
+                  <div style="font-weight:800;">Das andere Team gibt seinen Gegner-Tipp ab...</div>
+                </div>
+              `;
+            }
+          } else if (hs.phase === 4 && hs.lastRoundResult) {
+            const pts = hs.lastRoundResult.activePts;
+            const bTeams = hs.lastRoundResult.bonusTeams || [];
+            bodyHtml = `
+              <div style="text-align:center; padding:12px 0;">
+                <div style="font-size:2.4rem;">${pts === 4 ? "🎯" : pts > 0 ? "🔥" : "😅"}</div>
+                <div style="font-size:1.3rem; font-weight:900; margin-top:4px;">+${pts} Punkte für ${escapeHtml(hs.teams[hs.lastRoundResult.activeTeamIdx].name)}</div>
+                ${bTeams.length > 0 ? `<div style="color:#fcd34d; font-weight:700; margin-top:4px;">+1 Bonus: ${bTeams.map((b) => escapeHtml(b.name)).join(", ")}</div>` : ""}
+                <div style="font-size:0.84rem; color:var(--text-muted); margin-top:10px;">Warte auf die nächste Runde am Beamer...</div>
+              </div>
+            `;
+          }
+
+          const scoresHtml = hs.teams
+            .map((t) => `<span style="color:${t.color};">${escapeHtml(t.name)}: ${t.score}</span>`)
+            .join("");
+
+          clientApp.innerHTML = `
+            <div class="client-scores-bar glass-subtle" style="flex-wrap:wrap; justify-content:center; gap:10px;">
+              ${scoresHtml}
+            </div>
+
+            <div class="concept-banner" style="padding:12px; gap:8px;">
+              <div class="concept-side concept-left" style="font-size:1.05rem;">${escapeHtml(cardLeft)}</div>
+              <div class="concept-arrow" style="width:28px; height:28px; font-size:0.9rem;">↔</div>
+              <div class="concept-side concept-right" style="font-size:1.05rem;">${escapeHtml(cardRight)}</div>
+            </div>
+
+            <div class="client-card glass">
+              ${bodyHtml}
+            </div>
+          `;
+
+          // Client Event Listeners
+          const claimBtn = document.getElementById("btn-c-claim-med");
+          if (claimBtn) {
+            claimBtn.addEventListener("click", () => cState.conn.send({ type: "CLAIM_MEDIUM" }));
+          }
+          const medReadyBtn = document.getElementById("btn-c-med-ready");
+          if (medReadyBtn) {
+            medReadyBtn.addEventListener("click", () => cState.conn.send({ type: "MEDIUM_READY" }));
+          }
+          const slider = document.getElementById("client-needle-slider");
+          if (slider) {
+            slider.addEventListener("input", (e) => {
+              cState.conn.send({ type: "SET_NEEDLE", angle: parseFloat(e.target.value) });
+            });
+          }
+          const lockBtn = document.getElementById("btn-c-lock");
+          if (lockBtn) {
+            lockBtn.addEventListener("click", () => cState.conn.send({ type: "LOCK_NEEDLE" }));
+          }
+          const vLeft = document.getElementById("btn-c-vote-left");
+          if (vLeft) {
+            vLeft.addEventListener("click", () => {
+              cState.myVote = "left";
+              cState.conn.send({ type: "VOTE_OPPONENT", side: "left" });
+              renderClient();
+            });
+          }
+          const vRight = document.getElementById("btn-c-vote-right");
+          if (vRight) {
+            vRight.addEventListener("click", () => {
+              cState.myVote = "right";
+              cState.conn.send({ type: "VOTE_OPPONENT", side: "right" });
+              renderClient();
+            });
+          }
+        }
+
+        renderClient();
+
+        // Warten bis PeerJS geladen ist
+        const waitPeer = setInterval(() => {
+          if (typeof Peer === "undefined") return;
+          clearInterval(waitPeer);
+          const peer = new Peer();
+          peer.on("open", (id) => {
+            cState.myPeerId = id;
+            const conn = peer.connect(`wl-jk-${roomCode}`, { reliable: true });
+            cState.conn = conn;
+            conn.on("open", () => {
+              cState.connected = true;
+              renderClient();
+            });
+            conn.on("data", (msg) => {
+              if (!msg || typeof msg !== "object") return;
+              if (msg.type === "STATE") {
+                if (msg.phase === 1) {
+                  cState.myVote = null;
+                  if (msg.mediumPeerId !== cState.myPeerId) cState.secretTargetAngle = null;
+                }
+                cState.hostState = msg;
+                renderClient();
+              } else if (msg.type === "SECRET_TARGET") {
+                cState.secretTargetAngle = msg.targetAngle;
+                renderClient();
+              }
+            });
+            conn.on("close", () => {
+              cState.connected = false;
+              showToast("Verbindung zum Beamer getrennt.");
+              renderClient();
+            });
+          });
+        }, 120);
+      }
+
+      // Initialisierung
+      if (joinCodeParam) {
+        initClientMode(joinCodeParam);
+      } else {
+        loadFromStorage();
+        buildTicks();
+        startNewRound(false);
+      }
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .catch((err) => console.warn('Service Worker Fehler:', err));
+      });
+    }
+  </script>
+</body>
+</html>
